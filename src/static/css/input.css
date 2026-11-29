@@ -1218,3 +1218,65 @@ progress.progress-bar::-moz-progress-bar {
     transition: inline-size 0.3s;
   }
 }
+
+/* Home pull-to-refresh (static/js/homePullRefresh.js). Sits just above the
+   top edge and slides down with the finger; fills with the accent once the
+   pull is far enough to refresh. Moves with the individual translate/rotate
+   properties so it stays on the compositor. */
+.pull-refresh-indicator {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) - 2.75rem);
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--color-indigo-400);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  opacity: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.pull-refresh-indicator.is-armed {
+  border-color: var(--color-indigo-400);
+  background: var(--color-indigo-600);
+  color: var(--on-accent, #fff); /* dark on Lush Forest's light green */
+
+  /* Forced colours flatten the fill and border; keep "armed" visible. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* The snap back slides only when motion is welcome; otherwise it just fades. */
+.pull-refresh-indicator.is-settling {
+  transition: opacity 0.2s ease-out;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 0.2s ease-out, opacity 0.2s ease-out;
+  }
+}
+
+/* Busy spin for the indicator and the refresh button; slowed rather than
+   stopped under reduced motion, so it still reads as "working". */
+.pull-refresh-indicator.is-refreshing svg,
+[data-home-refresh].is-refreshing svg {
+  animation: pull-refresh-spin 0.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 6s;
+  }
+}
+
+@keyframes pull-refresh-spin {
+  to { rotate: 360deg; }
+}

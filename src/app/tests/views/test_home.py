@@ -924,11 +924,18 @@ class HomeCustomOrderTests(TestCase):
         self.assertContains(response, 'data-reorder-key="tmdb:1"', count=1)
         self.assertContains(response, "data-reorder-grip", count=19)
         self.assertContains(response, "js/homeReorder.js")
+        # Arranging drags titles, so pull-to-refresh stays off.
+        self.assertNotContains(response, "js/homePullRefresh.js")
+        self.assertNotContains(response, "data-home-refresh")
 
         normal = self.client.get(reverse("home"))
         self.assertFalse(normal.context["reordering"])
         self.assertContains(normal, "Load all (19)")
         self.assertNotContains(normal, "data-reorder-grip")
+        self.assertContains(normal, "js/homePullRefresh.js")
+        self.assertContains(normal, f'data-home-url="{reverse("home")}"')
+        # The gesture's one-tap twin (WCAG 2.5.1 Pointer Gestures).
+        self.assertContains(normal, 'aria-label="Refresh home"')
 
     def test_arrange_mode_needs_custom_sort(self):
         """?reorder=1 under another sort just shows the normal home page."""
