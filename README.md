@@ -66,12 +66,13 @@ It syncs with your media server, imports from the services you already use, sugg
 ### 📝 Track everything
 
 - **Detailed progress** — status, score, progress, repeats, start and finish dates, and notes for every entry.
-- **Episodes and seasons** — follow each TV season on its own and mark episodes as watched.
+- **Episodes and seasons** — follow each TV season on its own and mark episodes as watched. Tracking a later episode can fill in the earlier ones for you.
+- **No spoilers** — images and descriptions of episodes you haven't seen stay blurred until you watch them.
 - **Full history** — a timeline of additions, progress, completions, rewatches, and rereads.
 - **Custom entries** — add anything a metadata provider doesn't have.
-- **Lists** — personal or shared lists, with other members invited to contribute.
+- **Lists** — keep your own, or invite other members to add to them.
 - **Release calendar** — grid or list view, plus a personal iCalendar link for your calendar app.
-- **Statistics** — activity heatmap, status and score breakdowns, and tracking history.
+- **Statistics** — activity heatmap, streaks, top-rated titles, status and score breakdowns, and a timeline, for any date range.
 
 ### 🏠 A home screen that fits you
 
@@ -83,7 +84,8 @@ It syncs with your media server, imports from the services you already use, sugg
 - **Mobile-first design** — a liquid-glass navigation bar and an installable PWA with an offline page.
 - **Pull to refresh** — on a phone, pull down from the top of Home to reload it, even in the installed app, or tap the refresh button in the corner.
 - **Ten themes** — Dark, Grey and Midnight, plus seven colour palettes: Beachfront, Pumpkin Spice, Tropical Punch, Watermelon Splash, Cotton Candy Skies, Pastel Garden and Lush Forest. Light palettes switch the whole app to dark text. A swatch strip under the Theme picker shows what each colour paints before you save, and every theme is checked for readable text contrast.
-- **Command palette** — press <kbd>⌘K</kbd> or <kbd>/</kbd> anywhere to jump straight to a title.
+- **Command palette** — press <kbd>⌘K</kbd>, <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere to search any media type.
+- **Only what you use** — turn off the categories you don't track.
 
 ### 🧭 Find what's next
 
@@ -98,8 +100,9 @@ It syncs with your media server, imports from the services you already use, sugg
 - **Live counts** — totals update as you search and filter.
 - **Edit in place** — change or delete an entry without a page reload or losing your scroll position.
 - **Custom artwork** — swap any poster for your own image and restore the original with one click. Set a profile picture with a crop tool.
-- **Local image cache** — artwork is saved as small WebP files on your server, with a size cap you choose.
+- **Local image cache** — artwork is saved as small WebP files on your server. The oldest are cleared once the cache passes 5 GB.
 - **Your words** — call your planning list a Wishlist or a Backlog, and set your own date, time, and week formats.
+- **Private by default** — nobody else can open your library pages unless you make your profile public.
 
 ### 🎮 Games
 
@@ -125,17 +128,17 @@ It syncs with your media server, imports from the services you already use, sugg
 ### 🔌 Connect and import
 
 - **Media-server sync** — track playback automatically from [Jellyfin](https://jellyfin.org/), [Plex](https://plex.tv/), and [Emby](https://emby.media/), including Plex DVR recordings. Duplicate webhooks are ignored; real rewatches are kept.
-- **Imports** — [Trakt](https://trakt.tv/), [Simkl](https://simkl.com/), [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), IMDb, Goodreads, HowLongToBeat, and Steam, with optional scheduled imports.
+- **Imports** — [Trakt](https://trakt.tv/), [Simkl](https://simkl.com/), [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), IMDb, Goodreads, HowLongToBeat, and Steam. Add only what's new or overwrite what you have; account-based imports can repeat on a schedule.
 - **CSV export and import** — take your whole library with you, game and sneaker fields included.
-- **Notifications** — release alerts through [Apprise](https://github.com/caronc/apprise) to Discord, Telegram, ntfy, Slack, email, and more, one at a time or as a daily digest.
-- **In-app alerts** — changes MyTrackz makes for you, like marking a show completed, collect on their own page, with an unread count on Home instead of a pop-up.
+- **Notifications** — release alerts through [Apprise](https://github.com/caronc/apprise) to Discord, Telegram, ntfy, Slack, email, and more, as they come out, as a daily digest, or both. Mute any title you don't want to hear about.
+- **In-app alerts** — changes MyTrackz makes for you, like marking a show completed, collect on their own page, with an unread count on Home instead of a pop-up. Dismiss the notice, or clear the list when you're done.
 - **Sign-in options** — OIDC and 100+ social providers through [django-allauth](https://allauth.org/).
 
 ### 🛡️ Run your own instance
 
-- **Guided setup** — a walkthrough for new accounts, with API keys entered and saved in the app.
+- **Guided setup** — a walkthrough for new accounts. The admin can enter, test, and save API keys in the app, stored encrypted.
 - **Admin page** — the first account is the admin. Manage accounts, reset passwords, check worker, Redis, and database health, and run scheduled tasks on demand. Set `REGISTRATION=False` once your account exists unless you want open sign-ups.
-- **Automatic backups** — a daily, verified copy of the database (SQLite or PostgreSQL) plus a CSV of every library, kept for a week, with optional alerts. See [Backups](docs/administration.md#backups).
+- **Automatic backups** — a daily, verified copy of the database (SQLite or PostgreSQL) plus a CSV of every library, kept for a week by default, with optional alerts. See [Backups](docs/administration.md#backups).
 - **Housekeeping** — a weekly cleanup removes catalog entries nobody uses, so the database and image cache stay lean.
 - **Cache controls** — see image-cache usage and clear the image or search cache from the Admin page.
 - **Demo-safe** — demo accounts can't change anything shared by every user.
@@ -155,7 +158,7 @@ cd MyTrackz
 
 **2. Configure**
 
-Open `docker-compose.yml` and review `TZ` and any API keys you want to use. Common ones:
+Open `docker-compose.yml` and set `TZ`. Most search sources work with the bundled keys. Sneaker search and Steam imports need your own, which you can add here or later in the app under **Settings → Admin → API keys**. Common settings:
 
 | Setting | What it does |
 | --- | --- |
@@ -163,6 +166,7 @@ Open `docker-compose.yml` and review `TZ` and any API keys you want to use. Comm
 | `URLS` | Public address, if you run behind a reverse proxy |
 | `REBRICKABLE` | Your own LEGO search key (optional) |
 | `KICKSDB_API` | Enables sneaker search |
+| `REGISTRATION` | Set to `False` to close sign-ups once your account exists |
 | `SECRET` | Optional; a secret key is generated on first start and kept in `db` |
 
 Every option is listed in [Environment variables](docs/env-variables.md).
@@ -173,7 +177,7 @@ Every option is listed in [Environment variables](docs/env-variables.md).
 docker compose up -d --build
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Your SQLite database lives in `./db`, media files in `./media`, and backups in `./backups`.
+Open [http://localhost:8000](http://localhost:8000) and create your account; the first one becomes the admin. Your SQLite database lives in `./db`, media files in `./media`, and backups in `./backups`.
 
 ### Using PostgreSQL
 
