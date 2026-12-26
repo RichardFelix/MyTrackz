@@ -47,10 +47,19 @@ It syncs with your media server, imports from the services you already use, sugg
 | :------: | :------: |
 | ![Personalized recommendations on the Discover page](docs/assets/screenshots/discover.webp) | ![Popular media on the Trending page](docs/assets/screenshots/trending.webp) |
 
+| Alerts | Alerts on the mobile home |
+| :----: | :-----------------------: |
+| ![Alerts page listing automatic library changes](docs/assets/screenshots/alerts.webp) | ![Mobile home with a notice about new alerts](docs/assets/screenshots/mobile_home_alerts.webp) |
+
+| Themes: Midnight, Beachfront, Cotton Candy Skies and Lush Forest |
+| :--------------------------------------------------------------: |
+| ![The mobile home in four of the ten themes](docs/assets/screenshots/themes.webp) |
+
 <a id="documentation"></a>
 
 ## 📚 Documentation
 
+- [Setup](docs/setup.md) — installing, updating, reverse proxies, and troubleshooting
 - [Environment variables](docs/env-variables.md) — API keys, sign-in, storage, and runtime settings
 - [Administration](docs/administration.md) — backups, maintenance, and day-to-day operation
 - [Media imports](docs/media-imports.md) — supported services and how imports behave

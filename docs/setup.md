@@ -1,68 +1,74 @@
 # Setup
 
-This page covers running Yamtrack with Docker.
-
-## Docker
-
-The Docker setup uses the published Yamtrack image, so you do not need to clone the repository. Download a Compose file, adjust the environment values, and start the containers.
+This page covers running MyTrackz with Docker. There is no published image, so Docker builds MyTrackz from the source code on your machine. The first build takes a few minutes.
 
 ## Prerequisites
 
-- Docker and Docker Compose installed.
+- Docker with the Compose plugin
+- Git
 
-## 1) Download a Compose file
-
-For the default SQLite setup:
-
-```bash
-curl -LO https://raw.githubusercontent.com/FuzzyGrim/Yamtrack/release/docker-compose.yml
-```
-
-SQLite is enough for most personal installs. It stores the database in the local `db` directory created beside the Compose file.
-
-If you prefer PostgreSQL, download the PostgreSQL example instead:
+## 1) Get the code
 
 ```bash
-curl -LO https://raw.githubusercontent.com/FuzzyGrim/Yamtrack/release/docker-compose.postgres.yml
+git clone https://github.com/RichardFelix/MyTrackz.git
+cd MyTrackz
 ```
 
-## 2) Update the environment values
+## 2) Choose a database
+
+**SQLite** is enough for most personal installs and needs no extra setup. It uses `docker-compose.yml` and keeps the database in the `db` folder.
+
+**PostgreSQL** uses `docker-compose.postgres.yml`. Make two changes to that file before the first start:
+
+1. The example names the original Yamtrack image. Replace the `image:` line of the `yamtrack` service so it builds MyTrackz instead:
+
+    ```yaml
+    services:
+      yamtrack:
+        build: .
+        image: yamtrack:local
+    ```
+
+2. Replace the example database password. `DB_PASSWORD` in the `yamtrack` service and `POSTGRES_PASSWORD` in the `db` service must match.
+
+!!! note
+    The service, container, and image are still called `yamtrack`, after the project MyTrackz is based on. Commands in these docs use that name.
+
+## 3) Update the environment values
+
+Edit the `environment:` list of the `yamtrack` service. Set your time zone:
+
+```yaml
+- TZ=America/New_York
+```
+
+If you run MyTrackz behind a reverse proxy, also set `URLS`. See [Reverse proxy setup](#reverse-proxy-setup).
 
 A secret key is generated on first start and saved as `secret_key` in the mounted `db` folder (`config` in the PostgreSQL example), so there is nothing to set. To manage the key yourself, add a long random value:
 
 ```yaml
-SECRET=<long random value>
+- SECRET=<long random value>
 ```
 
-If you are running Yamtrack behind a reverse proxy, also set `URLS` to the public origin:
+API keys can wait: most sources work with the bundled keys, and you can add your own in the app later. For the full list of settings, see [Environment Variables](env-variables.md).
 
-```yaml
-URLS=https://yamtrack.mydomain.com
-```
-
-The URL must include the protocol (`https` or `http`) and should not include a trailing slash or application path. Multiple origins can be separated with commas.
-
-For the full list of supported settings, see [Environment Variables](env-variables.md).
-
-## 3) Start Yamtrack
+## 4) Start MyTrackz
 
 For SQLite:
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
 For PostgreSQL:
 
 ```bash
-docker compose -f docker-compose.postgres.yml up -d
+docker compose -f docker-compose.postgres.yml up -d --build
 ```
 
-If your system uses the older Compose command, replace `docker compose` with `docker-compose`.
+## 5) Create your account
 
-## 4) Open the app
-
-Open Yamtrack at:
+Open MyTrackz at:
 
 ```text
 http://localhost:8000
@@ -70,24 +76,43 @@ http://localhost:8000
 
 If you changed the port mapping in the Compose file, use the port you configured.
 
-## Reverse Proxy Setup
+The first account becomes the admin, and a short walkthrough helps you pick your settings and add API keys. To stop anyone else from signing up afterwards, add this and start MyTrackz again:
 
-When using a reverse proxy, `URLS` tells Yamtrack which public origins it should trust. This is required for CSRF protection, OAuth redirects, and webhook integrations.
+```yaml
+- REGISTRATION=False
+```
 
-Example:
+## Updating
+
+Back up first (see [Backups](administration.md#backups)), then fetch the latest code and rebuild:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+For PostgreSQL, add `-f docker-compose.postgres.yml` as you did when starting. Database changes are applied when the container starts.
+
+If `git pull` refuses because you edited a Compose file, run `git stash`, `git pull`, then `git stash pop`.
+
+## Reverse proxy setup
+
+`URLS` tells MyTrackz which public addresses to trust. It is required for forms, OAuth sign-in, and webhooks to work through a proxy.
 
 ```yaml
 services:
   yamtrack:
     environment:
-      - URLS=https://yamtrack.mydomain.com
+      - URLS=https://mytrackz.mydomain.com
 ```
 
-If you see `403 Forbidden` behind a proxy, check that `URLS` exactly matches the public URL you use in the browser.
+Include the protocol (`https` or `http`), and leave out any trailing slash or path. Separate several addresses with commas.
+
+If you see `403 Forbidden` behind a proxy, check that `URLS` exactly matches the address in your browser.
 
 ## Troubleshooting
 
-Check the Yamtrack container logs:
+Check the MyTrackz container logs:
 
 ```bash
 docker logs -f yamtrack
