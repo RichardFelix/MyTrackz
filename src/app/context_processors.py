@@ -26,16 +26,14 @@ def media_enums(request):  # noqa: ARG001
     }
 
 
-def persistent_messages(request):
-    """Return persistent user notifications that have not been shown yet."""
+def unread_notifications(request):
+    """Return how many saved notifications the user has not read yet."""
     if not request.user.is_authenticated:
-        return {"persistent_messages": []}
+        return {"unread_notification_count": 0}
 
     return {
-        "persistent_messages": list(
-            UserMessage.objects.filter(
-                user=request.user,
-                shown_at__isnull=True,
-            ),
-        ),
+        "unread_notification_count": UserMessage.objects.filter(
+            user=request.user,
+            shown_at__isnull=True,
+        ).count(),
     }

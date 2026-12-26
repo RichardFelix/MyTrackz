@@ -88,11 +88,24 @@
             {% if user.is_authenticated %}
               <button type="button"
                       @click="openPalette()"
-                      class="mb-4 flex w-full cursor-pointer items-center space-x-3 rounded-md px-4 py-2 text-sm text-gray-400 transition-colors duration-200 hover:bg-[#23272b] hover:text-white">
+                      class="mb-0.5 flex w-full cursor-pointer items-center space-x-3 rounded-md px-4 py-2 text-sm text-gray-400 transition-colors duration-200 hover:bg-[#23272b] hover:text-white">
                 {% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5 shrink-0" %}
                 <span>Search</span>
                 <kbd class="ml-auto rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-sans text-[11px] font-medium text-gray-400">⌘K</kbd>
               </button>
+
+              {% url 'notification_center' as notification_center_url %}
+              <a href="{{ notification_center_url }}"
+                 class="mb-4 group relative flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == notification_center_url %}text-white bg-indigo-500/10{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
+                {% if request.path|str_equals:notification_center_url %}
+                  <span class="absolute left-0 inset-y-1.5 w-0.5 rounded-full bg-indigo-400"></span>
+                  {% include "app/icons/bell.svg" with classes="w-5 h-5 text-indigo-400 " %}
+                {% else %}
+                  {% include "app/icons/bell.svg" with classes="w-5 h-5" %}
+                {% endif %}
+                <span>Alerts</span>
+                <span data-unread-badge class="ml-auto">{% include "app/components/messages/unread_badge.html" %}</span>
+              </a>
             {% endif %}
 
             {% block sidebar_own_media %}
@@ -373,6 +386,8 @@
                     <span class="text-gray-500">Manage</span><span class="text-gray-500">/</span><span class="font-semibold text-white">Lists</span>
                   {% elif un == 'statistics' %}
                     <span class="text-gray-500">Manage</span><span class="text-gray-500">/</span><span class="font-semibold text-white">Statistics</span>
+                  {% elif un == 'notification_center' %}
+                    <span class="font-semibold text-white">Alerts</span>
                   {% elif un == 'instance_admin' %}
                     <span class="text-gray-500">Settings</span><span class="text-gray-500">/</span><span class="font-semibold text-white">Admin</span>
                   {% elif un == 'account' or un == 'preferences' or un == 'notifications' or un == 'integrations' or un == 'import_data' or un == 'export_data' or un == 'advanced' or un == 'about' %}
@@ -468,24 +483,24 @@
       </div>
     {% endblock body %}
 
-    <div class="fixed top-24 right-0 left-0 {% block messages_sidebar_offset %}lg:left-64{% endblock messages_sidebar_offset %} z-50 flex justify-center pointer-events-none">
+    {# Bottom corner (above the mobile nav): short feedback only. Saved alerts live on their own page. #}
+    <div class="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col items-end gap-2 sm:left-auto sm:w-96 lg:bottom-4">
       <div id="messages-list"
-           class="w-full max-w-xl px-4 space-y-2 pointer-events-auto">
-        {% include "app/components/messages/messages_stack.html" %}
+           role="region"
+           aria-label="Messages"
+           aria-live="polite"
+           class="flex w-full flex-col gap-2">{% include "app/components/messages/messages_stack.html" %}</div>
+
+      <div id="pwa-update-notice"
+           class="pointer-events-auto hidden max-w-sm rounded-lg border border-[#3d444d] bg-[#20242a] p-4 text-sm text-gray-200 shadow-xl"
+           role="status">
+        <p class="font-medium">A MyTrackz update is ready.</p>
+        <button id="pwa-update-button"
+                type="button"
+                class="mt-3 rounded-md bg-indigo-600 px-3 py-2 font-medium text-white transition-colors hover:bg-indigo-500">
+          Reload to update
+        </button>
       </div>
-    </div>
-
-    <div id="persistent-messages-actions">{% include "app/components/messages/persistent_messages_actions.html" %}</div>
-
-    <div id="pwa-update-notice"
-         class="fixed right-4 bottom-24 z-50 hidden max-w-sm rounded-lg border border-[#3d444d] bg-[#20242a] p-4 text-sm text-gray-200 shadow-xl lg:bottom-4"
-         role="status">
-      <p class="font-medium">A MyTrackz update is ready.</p>
-      <button id="pwa-update-button"
-              type="button"
-              class="mt-3 rounded-md bg-indigo-600 px-3 py-2 font-medium text-white transition-colors hover:bg-indigo-500">
-        Reload to update
-      </button>
     </div>
 
     {% block js %}

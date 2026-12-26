@@ -1,0 +1,11 @@
+{# Every badge spot is a [data-unread-badge] wrapper around this, so one out-of-band swap updates them all #}
+{% if unread_notification_count %}
+  <span class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-semibold leading-none text-white">
+    {% if unread_notification_count > 99 %}
+      99+
+    {% else %}
+      {{ unread_notification_count }}
+    {% endif %}
+    <span class="sr-only">unread</span>
+  </span>
+{% endif %}

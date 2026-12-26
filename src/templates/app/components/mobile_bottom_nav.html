@@ -53,6 +53,17 @@
             </span>
             <span class="max-w-full truncate text-[11px] font-medium text-gray-300">Lists</span>
           </a>
+          <a href="{% url 'notification_center' %}"
+             @click="libraryOpen = false"
+             class="flex flex-col items-center gap-1">
+            <span class="relative flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-gray-300">
+              {% include "app/icons/bell.svg" with classes="w-5 h-5" %}
+              <span data-unread-badge class="absolute -top-1.5 -right-1.5">
+                {% include "app/components/messages/unread_badge.html" %}
+              </span>
+            </span>
+            <span class="max-w-full truncate text-[11px] font-medium text-gray-300">Alerts</span>
+          </a>
           <a href="{% url 'create_entry' %}"
              @click="libraryOpen = false"
              class="flex flex-col items-center gap-1">

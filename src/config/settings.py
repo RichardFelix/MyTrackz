@@ -180,7 +180,7 @@ TEMPLATES = [
                 "django.template.context_processors.media",
                 "app.context_processors.export_vars",
                 "app.context_processors.media_enums",
-                "app.context_processors.persistent_messages",
+                "app.context_processors.unread_notifications",
                 "django.template.context_processors.request",
             ],
         },

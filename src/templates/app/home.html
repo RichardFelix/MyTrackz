@@ -26,6 +26,15 @@
      class="lg:hidden absolute top-2.5 left-1/2 -translate-x-1/2 hover:opacity-80 transition-opacity">
     <span class="text-2xl font-semibold"><span class="logo-my">My</span><span class="logo-trackz">Trackz</span></span>
   </a>
+  <a href="{% url 'notification_center' %}"
+     title="Alerts"
+     class="lg:hidden absolute top-2 left-4 flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/5 hover:text-white">
+    {% include "app/icons/bell.svg" with classes="h-5 w-5" %}
+    <span class="sr-only">Alerts</span>
+    <span data-unread-badge class="absolute -top-0.5 -right-0.5">
+      {% include "app/components/messages/unread_badge.html" %}
+    </span>
+  </a>
   {% if not reordering %}
     {# One-tap twin of the pull-to-refresh gesture (WCAG 2.5.1); a plain link, so it works without JS #}
     <a href="{% url 'home' %}"
@@ -107,6 +116,23 @@
         Drag a title by its grip, or tap the arrows to move it. Each row saves as you go.
         Titles you add later appear at the start of their row.
       </p>
+    {% endif %}
+
+    {# Page-load only: live updates go to the badges, so nothing shifts under a finger mid-tap #}
+    {% if unread_notification_count and not reordering %}
+      <div data-notification-notice
+           class="flex items-center gap-3 rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-4 py-1 text-sm text-indigo-200">
+        {% include "app/icons/bell.svg" with classes="h-5 w-5 shrink-0" %}
+        <span class="min-w-0 flex-1">You have {{ unread_notification_count }} new alert{{ unread_notification_count|pluralize }}</span>
+        <a href="{% url 'notification_center' %}"
+           class="shrink-0 py-2 font-semibold transition-colors hover:text-white">View</a>
+        <button type="button"
+                hx-post="{% url 'dismiss_notifications' %}"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                hx-target="closest [data-notification-notice]"
+                hx-swap="delete"
+                class="shrink-0 cursor-pointer py-2 font-semibold transition-colors hover:text-white">Dismiss</button>
+      </div>
     {% endif %}
 
     <div class="space-y-15">

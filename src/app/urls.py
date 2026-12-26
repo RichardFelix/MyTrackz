@@ -101,6 +101,17 @@ urlpatterns = [
     ),
     path("media_save", views.media_save, name="media_save"),
     path("media_delete", views.media_delete, name="media_delete"),
+    path("alerts", views.notification_center, name="notification_center"),
+    path(
+        "alerts/clear",
+        views.clear_notifications,
+        name="clear_notifications",
+    ),
+    path(
+        "alerts/dismiss",
+        views.dismiss_notifications,
+        name="dismiss_notifications",
+    ),
     path(
         "user_messages/mark_shown",
         views.mark_user_messages_shown,

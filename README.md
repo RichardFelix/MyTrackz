@@ -128,6 +128,7 @@ It syncs with your media server, imports from the services you already use, sugg
 - **Imports** — [Trakt](https://trakt.tv/), [Simkl](https://simkl.com/), [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), IMDb, Goodreads, HowLongToBeat, and Steam, with optional scheduled imports.
 - **CSV export and import** — take your whole library with you, game and sneaker fields included.
 - **Notifications** — release alerts through [Apprise](https://github.com/caronc/apprise) to Discord, Telegram, ntfy, Slack, email, and more, one at a time or as a daily digest.
+- **In-app alerts** — changes MyTrackz makes for you, like marking a show completed, collect on their own page, with an unread count on Home instead of a pop-up.
 - **Sign-in options** — OIDC and 100+ social providers through [django-allauth](https://allauth.org/).
 
 ### 🛡️ Run your own instance

@@ -1146,7 +1146,10 @@ class UserMessageLevel(models.TextChoices):
 
 
 class UserMessage(models.Model):
-    """Persistent user notification shown in the toast UI."""
+    """Saved user notification listed on the Alerts page.
+
+    ``shown_at`` is when the user read it there; unread ones feed the badges.
+    """
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     level = models.CharField(

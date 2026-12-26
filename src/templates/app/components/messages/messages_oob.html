@@ -1,7 +1,8 @@
-{% if messages or persistent_messages %}
+{% if messages %}
   <div id="messages-list" hx-swap-oob="beforeend">{% include "app/components/messages/messages_stack.html" %}</div>
 {% endif %}
 
-<div id="persistent-messages-actions" hx-swap-oob="true">
-  {% include "app/components/messages/persistent_messages_actions.html" %}
-</div>
+{# Home cards include this without page context; no count there means nothing to refresh #}
+{% if unread_notification_count is not None %}
+  {% include "app/components/messages/unread_badge_oob.html" %}
+{% endif %}

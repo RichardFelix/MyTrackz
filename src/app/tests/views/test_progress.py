@@ -513,7 +513,7 @@ class ProgressEditPersistentMessages(TestCase):
         self.assertEqual(response.headers["HX-Reswap"], "outerHTML")
         self.assertTemplateUsed(response, "app/components/home_section_update.html")
         self.assertTemplateUsed(response, "app/components/home_section.html")
-        self.assertContains(response, 'hx-swap-oob="beforeend"')
+        self.assertContains(response, "[data-unread-badge]")
         self.assertContains(response, f'id="home-list-item-season-{next_season.id}"')
         self.assertNotContains(
             response,
@@ -577,12 +577,22 @@ class ProgressEditPersistentMessages(TestCase):
         self.assertEqual(len(movie_section["items"]), 15)
         self.assertNotContains(response, "Load all (15)")
 
+    def test_home_cards_do_not_repeat_unread_badges(self):
+        """Cards embed the progress fragment but should not carry its badge swap."""
+        self.user.home_layout = "grid"
+        self.user.save(update_fields=["home_layout"])
+
+        response = self.client.get(reverse("home"))
+
+        self.assertTemplateUsed(response, "app/components/progress_changer.html")
+        self.assertNotContains(response, "hx-swap-oob")
+
     @patch("app.models.providers.services.get_media_metadata")
-    def test_progress_edit_htmx_appends_persistent_messages(
+    def test_progress_edit_htmx_updates_unread_badges(
         self,
         mock_get_media_metadata,
     ):
-        """HTMX progress edits should append newly created persistent toasts."""
+        """HTMX progress edits should count new notifications, not pop them up."""
         mock_get_media_metadata.return_value = {
             "episodes": [
                 {"episode_number": 1},
@@ -612,14 +622,9 @@ class ProgressEditPersistentMessages(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="messages-list"')
-        self.assertContains(response, 'hx-swap-oob="beforeend"')
-        self.assertContains(
-            response,
-            "Friends S1 was marked as completed automatically.",
-        )
-        self.assertContains(response, "Friends was marked as completed automatically.")
-        self.assertContains(response, reverse("mark_user_messages_shown"))
+        self.assertContains(response, "[data-unread-badge]")
+        self.assertEqual(response.context["unread_notification_count"], 2)
+        self.assertNotContains(response, "was marked as completed automatically.")
         self.assertTrue(
             UserMessage.objects.filter(
                 user=self.user,

@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.core.cache import cache
 from django.core.paginator import Page, Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import prefetch_related_objects
+from django.db.models import Max, prefetch_related_objects
 from django.http import (
     Http404,
     HttpResponse,
@@ -707,6 +707,7 @@ def media_list(request, username, media_type):
 
 
 LIBRARY_PAGE_SIZE = 32
+NOTIFICATIONS_PAGE_SIZE = 50
 
 
 def _get_library_filters(media_type, params):
@@ -1437,23 +1438,63 @@ def media_delete(request):
     return helpers.redirect_back(request)
 
 
+@require_GET
+def notification_center(request):
+    """List the user's saved notifications, newest first."""
+    paginator = Paginator(
+        UserMessage.objects.filter(user=request.user).order_by("-created_at", "-id"),
+        NOTIFICATIONS_PAGE_SIZE,
+    )
+    notifications = paginator.get_page(request.GET.get("page"))
+    context = {
+        "notifications": notifications,
+        "newest_id": UserMessage.objects.filter(user=request.user).aggregate(
+            newest=Max("id"),
+        )["newest"],
+        "unread_ids": [
+            notification.id
+            for notification in notifications
+            if notification.shown_at is None
+        ],
+    }
+    return render(request, "app/notifications.html", context)
+
+
+@require_POST
+def clear_notifications(request):
+    """Delete the notifications that existed when the page was opened."""
+    up_to = request.POST.get("up_to", "")
+    if not up_to.isdecimal():
+        return HttpResponseBadRequest("Invalid notification.")
+
+    UserMessage.objects.filter(user=request.user, id__lte=int(up_to)).delete()
+    return redirect("notification_center")
+
+
+@require_POST
+def dismiss_notifications(request):
+    """Mark every notification as read from Home, keeping them on their page."""
+    UserMessage.objects.filter(user=request.user, shown_at__isnull=True).update(
+        shown_at=timezone.now(),
+    )
+    return render(request, "app/components/messages/unread_badge_oob.html")
+
+
 @require_POST
 def mark_user_messages_shown(request):
-    """Mark all unseen persistent messages for the user as shown."""
+    """Mark the posted notifications as read and return the refreshed badges."""
     message_ids = [
         int(message_id)
         for message_id in request.POST.getlist("message_ids")
         if message_id.isdigit()
     ]
-    if not message_ids:
-        return HttpResponse(status=204)
-
-    UserMessage.objects.filter(
-        id__in=message_ids,
-        user=request.user,
-        shown_at__isnull=True,
-    ).update(shown_at=timezone.now())
-    return HttpResponse(status=204)
+    if message_ids:
+        UserMessage.objects.filter(
+            id__in=message_ids,
+            user=request.user,
+            shown_at__isnull=True,
+        ).update(shown_at=timezone.now())
+    return render(request, "app/components/messages/unread_badge_oob.html")
 
 
 @require_POST
