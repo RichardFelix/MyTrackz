@@ -1,6 +1,6 @@
 # Environment Variables
 
-This page outlines the environment variables used in the YamTrack project.
+This page outlines the environment variables used in the MyTrackz project.
 
 ## Media Sources
 
@@ -44,17 +44,17 @@ See [media-imports](media-imports.md).
 
 | Name               | Notes                                                                                                                                                                                                |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REDIS_URL`        | Default to `redis://localhost:6379`. Set this to your Redis server URL, in the format of `redis://{service}:{port}`. In the Docker Compose examples this is `redis://redis:6379`. If Yamtrack shares a Docker network with another container or service named `redis`, use the Yamtrack Redis container name instead: `redis://yamtrack-redis:6379`. |
+| `REDIS_URL`        | Default to `redis://localhost:6379`. Set this to your Redis server URL, in the format of `redis://{service}:{port}`. In the Docker Compose examples this is `redis://redis:6379`. If MyTrackz shares a Docker network with another container or service named `redis`, use the MyTrackz Redis container name instead: `redis://yamtrack-redis:6379`. |
 | `CELERY_REDIS_URL` | Default to the value of `REDIS_URL`. Set this to your Redis server URL for Celery if you need a different value than `REDIS_URL`.                                                                    |
 | `REDIS_PREFIX`     | Optional prefix for Redis keys and channels to enable isolation when sharing a Redis instance across multiple applications. Useful for ACL-based permission control.                                 |
 | `SECRET`           | [Secret key](https://docs.djangoproject.com/en/stable/ref/settings/#secret-key) used for cryptographic signing. Should be a long random string. If it is not set, a random key is generated on first start and saved as `secret_key` in the `db` folder; the example value `longstring` from older Compose files is treated as not set. Keep that folder on a volume, or sessions and API keys saved in the app are lost when the container is recreated. |
-| `URLS`             | Shortcut to set both the `CSRF` and `ALLOWED_HOSTS` settings. Comma-separated list of URLs (e.g., `https://yamtrack.mydomain.com`).                                                                  |
-| `ALLOWED_HOSTS`    | Comma-separated list of host/domain names that this Django site can serve (e.g., `yamtrack.mydomain.com`). Default to `*` for all hosts.                                                             |
-| `CSRF`             | Comma-separated list of trusted origins for `POST` requests when using reverse proxies (e.g., `https://yamtrack.mydomain.com`).                                                                      |
+| `URLS`             | Shortcut to set both the `CSRF` and `ALLOWED_HOSTS` settings. Comma-separated list of URLs (e.g., `https://mytrackz.mydomain.com`).                                                                  |
+| `ALLOWED_HOSTS`    | Comma-separated list of host/domain names that this Django site can serve (e.g., `mytrackz.mydomain.com`). Default to `*` for all hosts.                                                             |
+| `CSRF`             | Comma-separated list of trusted origins for `POST` requests when using reverse proxies (e.g., `https://mytrackz.mydomain.com`).                                                                      |
 | `REGISTRATION`     | Default to `True`. Set to `False` to disable user registration. The first account created becomes the instance admin, so create yours and then set this to `False` unless sign-up should stay open. |
 | `DEBUG`            | Default to `False`. Set to `True` for debugging.                                                                                                                                                     |
 | `ADMIN_ENABLED`    | Default to `False`. Set to `True` to enable the Django admin interface.                                                                                                                              |
-| `TRACK_TIME`       | Default to `True`. Set to `False` to disable time tracking in Yamtrack.                                                                                                                              |
+| `TRACK_TIME`       | Default to `True`. Set to `False` to disable time tracking in MyTrackz.                                                                                                                              |
 
 ## User and System Configuration
 
@@ -93,7 +93,7 @@ The database (SQLite or PostgreSQL) is backed up every day; see [Backups](admini
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `HEALTHCHECK_CELERY_PING_TIMEOUT` | Default to `1`. Increases the timeout for the health check ping to Celery. This is useful for slow connections. |
 
-## PostgreSQL Environment Variables (YamTrack Container)
+## PostgreSQL Environment Variables (MyTrackz Container)
 
 | Name          | Notes                                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------------------- |
@@ -105,7 +105,7 @@ The database (SQLite or PostgreSQL) is backed up every day; see [Backups](admini
 
 **Note:** Check the example `docker-compose.postgres.yml` in the root directory of the repo for a PostgreSQL configuration example.
 
-### External PostgreSQL database with SSL (YamTrack Container)
+### External PostgreSQL database with SSL (MyTrackz Container)
 
 | Name               | Notes                                                                                                                                                                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,7 +114,7 @@ The database (SQLite or PostgreSQL) is backed up every day; see [Backups](admini
 
 ## Docker Secrets Support
 
-YamTrack supports reading sensitive configuration values from Docker secrets files. The following environment variables can alternatively be provided as secrets:
+MyTrackz supports reading sensitive configuration values from Docker secrets files. The following environment variables can alternatively be provided as secrets:
 
 | Environment Variable      | Secret File Equivalent         |
 | ------------------------- | ------------------------------ |
@@ -140,7 +140,7 @@ YamTrack supports reading sensitive configuration values from Docker secrets fil
 
 | Name       | Notes                                                                                                                  |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `BASE_URL` | To host YamTrack under a subpath like `https://example.com/yamtrack`, set this to `/yamtrack`, without trailing slash. |
+| `BASE_URL` | To host MyTrackz under a subpath like `https://example.com/mytrackz`, set this to `/mytrackz`, without trailing slash. |
 
 ## Self-signed certificates
 

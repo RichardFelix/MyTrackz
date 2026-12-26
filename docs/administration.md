@@ -124,7 +124,7 @@ Then sign in and check a few recent entries. Once you are satisfied, delete `bac
 !!! note "PostgreSQL server version"
     `pg_dump` refuses to dump a server newer than itself. The image ships the PostgreSQL 18 client, which covers servers up to version 18. On a newer server the backup fails with "server version mismatch" and says so in its notification.
 
-**One user's library**: unzip `mytrackz-…-exports.zip` and import that user's CSV under **Settings → Import → Yamtrack CSV**, signed in as them.
+**One user's library**: unzip `mytrackz-…-exports.zip` and import that user's CSV under **Settings → Import Data → MyTrackz**, signed in as them.
 
 ## The Django admin interface
 

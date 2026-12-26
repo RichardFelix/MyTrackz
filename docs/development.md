@@ -1,6 +1,6 @@
 # Development
 
-This page covers working on Yamtrack from source.
+This page covers working on MyTrackz from source.
 
 ## Prerequisites
 
@@ -14,8 +14,8 @@ This page covers working on Yamtrack from source.
 ### Clone the repository
 
 ```bash
-git clone https://github.com/FuzzyGrim/Yamtrack.git
-cd Yamtrack
+git clone https://github.com/RichardFelix/MyTrackz.git
+cd MyTrackz
 ```
 
 ### Start Redis
@@ -86,8 +86,10 @@ Run Tailwind in another terminal:
 
 ```bash
 cd src
-tailwindcss -i ./static/css/input.css -o ./static/css/tailwind.css --watch
+tailwindcss -i ./static/css/input.css -o ./static/css/main.css --watch
 ```
+
+`main.css` is committed to the repository, so commit it along with template or style changes. Do not add `--minify`.
 
 Open the development server at:
 
