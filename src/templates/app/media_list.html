@@ -9,8 +9,13 @@
 
 {% block content %}
   {% if request.user != target_user %}
-    <a href="{% public_profile_path target_user.username %}"
-       class="inline-flex mb-4 text-sm text-indigo-400 hover:text-indigo-300">← {{ target_user.username }}’s Home</a>
+    <div class="mb-4 flex flex-wrap items-center gap-4">
+      {% if request.user.is_authenticated %}
+        {% include "app/components/back_to_library.html" %}
+      {% endif %}
+      <a href="{% public_profile_path target_user.username %}"
+         class="inline-flex text-sm text-indigo-400 hover:text-indigo-300">{{ target_user.username }}’s Home</a>
+    </div>
   {% endif %}
   <div class="mb-6 flex items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">

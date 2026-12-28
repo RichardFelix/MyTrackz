@@ -51,12 +51,12 @@
       {% endif %}
     </nav>
   {% endif %}
-  <div class="mt-6 flex justify-center gap-4 text-sm text-indigo-300">
+  <div class="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-indigo-300">
     {% if query %}
       <a href="{% url 'public_profiles' %}">Clear search</a>
     {% endif %}
     {% if user.is_authenticated %}
-      <a href="{% url 'home' %}">My library</a>
+      {% include "app/components/back_to_library.html" %}
     {% else %}
       <a href="{% url 'account_login' %}">Sign in</a>
     {% endif %}

@@ -116,11 +116,19 @@ It syncs with your media server, imports from the services you already use, sugg
 
 Profiles are **private by default**. To share yours, open **Settings → Account**, turn off **Private profile**, and save. Choose **Copy Public Profile Link** to share your Home page.
 
-Anyone who can reach your MyTrackz instance can now find your username through **Browse Public Profiles** on the sign-in screen. Visitors can open your Home page and browse your enabled media lists without signing in. They can see your progress and ratings but can't edit your library.
-
-Your public Home uses your saved layout and sort order. Signed-out visitors see the Dark theme. Signed-in visitors see their own theme.
+Anyone who can reach your MyTrackz instance can find your public profile by username and browse your enabled media lists without signing in. Visitors can see your progress and ratings but can't edit your library. Your public Home uses your saved layout and sort order.
 
 To stop sharing, turn **Private profile** back on and save. This removes you from the directory and blocks visitors from reopening your shared links. Changing visibility leaves Plex scrobbling connected.
+
+### 👥 Browse public profiles
+
+- **Signed out** — select **Browse Public Profiles** on the sign-in screen.
+- **Desktop** — open **Explore → Public Profiles** in the sidebar.
+- **Mobile** — tap **Library** in the bottom bar, then **Public Profiles**.
+
+Search by username and select a profile to open its Home page. The sidebar and mobile Library menu show only that person's enabled categories. If you're signed in, choose **Back to My Library** to return to your own Home page.
+
+Signed-out visitors see the Dark theme. Signed-in visitors keep their own theme while browsing.
 
 ### 🎮 Games
 

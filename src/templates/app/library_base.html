@@ -2,17 +2,15 @@
 {% load app_tags %}
 
 {% block sidebar_own_media %}
-  {% if request.user.is_authenticated %}
-    {% if not public_home or target_user != request.user %}{{ block.super }}{% endif %}
-  {% endif %}
+  {% if not public_home and target_user == request.user %}{{ block.super }}{% endif %}
 {% endblock sidebar_own_media %}
 
 {% block sidebar_external_media_view %}
   {% if public_home or target_user != request.user %}
-    <ul class="space-y-0.5 mb-6 {% if request.user.is_authenticated %}border-t border-[#2c3136] pt-4{% endif %}">
-      <li>
-        <span class="flex font-bold items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm text-white">{{ target_user.username }}'s Media:</span>
-      </li>
+    <p class="px-4 mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 break-all">
+      {{ target_user.username }}’s library
+    </p>
+    <ul class="space-y-0.5 mb-6">
       {% public_profile_path target_user.username as profile_home_url %}
       {% include "app/components/sidebar_home.html" with home_url=profile_home_url library_owner=target_user active=public_home %}
       {% get_sidebar_media_types target_user as sidebar_media_types %}

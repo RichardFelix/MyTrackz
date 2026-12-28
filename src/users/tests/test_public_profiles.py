@@ -155,3 +155,23 @@ class PublicProfileTests(TestCase):
         ):
             response = self.client.get(path, headers={"HX-Request": "true"})
             self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_visiting_another_library(self):
+        """Keep both navigation menus on the selected public account."""
+        viewer = User.objects.get(username="ReaderHidden")
+        self.client.force_login(viewer)
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, 'href="/profiles/"')
+        self.assertContains(home, 'href="/ReaderHidden/movie"')
+        self.assertNotContains(home, "Back to My Library")
+        for path in ("/Reader", "/Reader/movie"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, "Back to My Library")
+                self.assertContains(response, 'href="/Reader/movie"', count=2)
+                self.assertNotContains(response, 'href="/Reader/tv"')
+                self.assertNotContains(response, 'href="/ReaderHidden/movie"')
+                self.assertContains(response, 'href="/Reader#planning"')
+                self.assertNotContains(response, 'href="/#planning"')
+        self.client.logout()
+        self.assertNotContains(self.client.get("/Reader"), "Back to My Library")
