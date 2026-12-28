@@ -43,6 +43,11 @@
       </p>
     </div>
   {% endif %}
+  <a href="{% url 'public_profiles' %}"
+     class="mt-6 flex items-center justify-center gap-2 rounded-md bg-[#39404b] px-4 py-3 text-sm font-medium text-white hover:bg-indigo-600">
+    {% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5" %}
+    Browse Public Profiles
+  </a>
 {% endblock content %}
 
 {% block extra_body %}

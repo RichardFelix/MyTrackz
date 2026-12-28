@@ -39,23 +39,7 @@
         {% include "app/icons/minus.svg" with classes="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-150 group-hover:scale-110 group-active:scale-90" %}
       </button>
 
-      <div class="flex min-w-[4ch] flex-col self-center px-1.5 text-center font-medium text-indigo-400 leading-tight tabular-nums sm:px-3">
-        <span class="text-xs whitespace-nowrap sm:text-sm">
-          {{ media.formatted_progress }}
-
-          {% if not media.item.media_type|duration_progress and media.max_progress %}/ {{ media.max_progress }}{% endif %}
-        </span>
-
-        {% if not media.item.media_type|duration_progress %}
-          <span class="text-[10px] font-semibold uppercase tracking-widest text-indigo-400/65">
-            {% if media.max_progress %}
-              {{ media.item.media_type|long_unit }}{{ media.max_progress|pluralize }}
-            {% else %}
-              {{ media.item.media_type|long_unit }}{{ media.progress|pluralize }}
-            {% endif %}
-          </span>
-        {% endif %}
-      </div>
+      {% include "app/components/progress_label.html" with media=media only %}
 
       <button class="group flex cursor-pointer items-center rounded-full px-2 py-1.5 sm:px-4 sm:py-2 transition-colors disabled:pointer-events-none {% if media.item.media_type|duration_progress or not user.colored_grid_progress_buttons %}text-gray-300 hover:bg-indigo-600 hover:text-white active:bg-indigo-500 disabled:opacity-40{% elif media.progress == media.max_progress %}bg-emerald-600 text-white{% else %}bg-emerald-600 text-white hover:bg-emerald-500 hover:shadow-[0_0_14px_rgba(16,185,129,0.35)] active:bg-emerald-500{% endif %}"
               {% if media.progress == media.max_progress %}disabled{% endif %}

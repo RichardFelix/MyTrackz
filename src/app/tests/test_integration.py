@@ -58,6 +58,37 @@ class IntegrationTest(StaticLiveServerTestCase):
         palette_input.fill(query)
         palette_input.press("Enter")
 
+    def test_public_home_title_navigation(self):
+        """Preview and guest layout changes preserve titles and owner defaults."""
+        self.user.profile_private = False
+        self.user.save(update_fields=["profile_private"])
+        title = "Rock & Roll #2: It's A+B"
+        item = Item.objects.create(
+            media_id="1", title=title, media_type=MediaTypes.MOVIE, source=Sources.TMDB
+        )
+        Movie.objects.bulk_create(
+            [Movie(user=self.user, item=item, status=Status.PLANNING)]
+        )
+        defaults = self.user.movie_status, self.user.movie_layout
+        guest = self.browser.new_page()
+        try:
+            for page in (self.page, guest):
+                page.goto(f"{self.live_server_url}/test")
+                expect(page.locator('aside a[href="/test/movie"]')).to_have_count(1)
+                expect(page.locator('aside a[href="/test#planning"]')).to_be_visible()
+                page.get_by_text(title, exact=True).first.click()
+                search = page.locator("input[x-model=search]:visible")
+                expect(search).to_have_value(title)
+                page.get_by_title("Table View").click()
+                expect(page.locator("tr[data-library-item]")).to_have_count(1)
+                expect(search).to_have_value(title)
+                self.user.refresh_from_db()
+                self.assertEqual(
+                    (self.user.movie_status, self.user.movie_layout), defaults
+                )
+        finally:
+            guest.close()
+
     def test_planning_status_is_displayed_as_wishlist(self):
         """Status navigation and forms default to Wishlist but retain Planning."""
         expect(

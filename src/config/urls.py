@@ -16,6 +16,8 @@ from django.urls import include, path
 from health_check.views import HealthCheckView
 from redis.asyncio import Redis as RedisClient
 
+from users import views as user_views
+
 urlpatterns = [
     path("", include("app.urls")),
     path("", include("integrations.urls")),
@@ -99,3 +101,8 @@ if settings.DEBUG_TOOLBAR_ENABLED:
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Keep username shortcuts behind all existing application routes.
+urlpatterns.append(
+    path("<str:username>", user_views.public_profile, name="public_profile")
+)

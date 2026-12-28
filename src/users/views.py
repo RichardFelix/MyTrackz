@@ -5,14 +5,18 @@ import apprise
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_not_required
 from django.core.cache import cache
+from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import pluralize
+from django.urls import is_valid_path
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_celery_beat.models import PeriodicTask
 
+from app import views as app_views
 from app.models import Item, MediaTypes
 from app.providers import tmdb
 from app.tasks import (
@@ -29,11 +33,40 @@ from users.models import (
     QuickWatchDateChoices,
     ThemeChoices,
     TimeFormatChoices,
+    User,
     WeekStartDayChoices,
     theme_swatches_json,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _public_users():
+    return User.objects.filter(is_active=True, profile_private=False)
+
+
+@login_not_required
+@require_GET
+def public_profiles(request):
+    """Browse active accounts that have made their libraries public."""
+    query = request.GET.get("q", "").strip()
+    profiles = _public_users().order_by("username").values_list("username", flat=True)
+    if query:
+        profiles = profiles.filter(username__icontains=query)
+    page = Paginator(profiles, 20).get_page(request.GET.get("page"))
+    return render(request, "users/public_profiles.html", {"page": page, "query": query})
+
+
+@login_not_required
+@require_GET
+def public_profile(request, username):
+    """Show this public account's read-only Home screen."""
+    if request.resolver_match.url_name == "public_profile" and is_valid_path(
+        request.path_info + "/",
+    ):
+        return redirect(request.get_full_path(force_append_slash=True))
+    profile = get_object_or_404(_public_users(), username=username)
+    return app_views.render_home(request, profile, profile.home_sort, public=True)
 
 
 @require_http_methods(["GET", "POST"])

@@ -1,0 +1,37 @@
+{% load app_tags %}
+
+<li>
+  <a href="{{ home_url }}"
+     @click="isMobileMenuOpen = false"
+     {% if active %}aria-current="page"{% endif %}
+     class="group relative flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if active %}text-white bg-indigo-500/10{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
+    {% if active %}
+      <span class="absolute left-0 inset-y-1.5 w-0.5 rounded-full bg-indigo-400"></span>
+      {% include "app/icons/house.svg" with classes="w-5 h-5 text-indigo-400" %}
+    {% else %}
+      {% include "app/icons/house.svg" with classes="w-5 h-5" %}
+    {% endif %}
+    <span>Home</span>
+  </a>
+</li>
+
+<li>
+  <ul class="ml-6 space-y-0.5 border-l border-[#2c3136] pl-2">
+    <li>
+      <a href="{{ home_url }}#in-progress"
+         @click="isMobileMenuOpen = false"
+         class="group flex items-center space-x-2.5 px-3 py-1.5 rounded-md transition-colors duration-200 text-[13px] text-gray-500 hover:text-white hover:bg-[#23272b]">
+        {% include "app/icons/states/in-progress.svg" with classes="w-4 h-4 shrink-0" %}
+        <span>In Progress</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ home_url }}#planning"
+         @click="isMobileMenuOpen = false"
+         class="group flex items-center space-x-2.5 px-3 py-1.5 rounded-md transition-colors duration-200 text-[13px] text-gray-500 hover:text-white hover:bg-[#23272b]">
+        {% include "app/icons/states/planning.svg" with classes="w-4 h-4 shrink-0" %}
+        <span>{{ library_owner|planning_term }}</span>
+      </a>
+    </li>
+  </ul>
+</li>

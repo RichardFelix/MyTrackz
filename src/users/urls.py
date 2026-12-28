@@ -3,6 +3,8 @@ from django.urls import path
 from users import instance_admin, onboarding, views
 
 urlpatterns = [
+    path("profiles/", views.public_profiles, name="public_profiles"),
+    path("profiles/<str:username>/", views.public_profile, name="named_profile"),
     path("settings/account", views.account, name="account"),
     path("settings/notifications", views.notifications, name="notifications"),
     path("notifications/search/", views.search_items, name="search_notification_items"),

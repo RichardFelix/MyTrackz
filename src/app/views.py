@@ -73,6 +73,7 @@ def _build_home_section(
     next_air_datetimes=None,
     *,
     include_hidden=False,
+    public=False,
 ):
     """Build one homepage status section with its grouped media and count."""
     media_types = BasicMedia.objects.get_home_status(
@@ -83,6 +84,10 @@ def _build_home_section(
         next_air_datetimes=next_air_datetimes,
         include_hidden=include_hidden,
     )
+    if public:
+        # Home implicitly includes seasons for TV even when the season list is off.
+        enabled = user.get_enabled_media_types()
+        media_types = {key: row for key, row in media_types.items() if key in enabled}
     return {
         "key": status,
         "id": slugify(status),
@@ -137,50 +142,77 @@ def home(request):
         if request.user.home_aired_only != new_value:
             request.user.home_aired_only = new_value
             request.user.save(update_fields=["home_aired_only"])
+    return render_home(request, request.user, sort_by)
+
+
+def render_home(request, owner, sort_by, *, public=False):
+    """Render Home using the library owner's preferences without changing them."""
     media_type_to_load = request.GET.get("load_media_type")
     status_to_load = request.GET.get("load_status", Status.IN_PROGRESS.value)
     items_limit = 14
+    statuses = (Status.IN_PROGRESS.value, Status.PLANNING.value)
+    context = {"public_home": public}
+    if public:
+        context["target_user"] = owner
 
     # If this is an HTMX request to load more items for a specific media type
     if request.headers.get("HX-Request") and media_type_to_load:
+        if public and (
+            status_to_load not in statuses
+            or media_type_to_load not in owner.get_enabled_media_types()
+            or media_type_to_load == MediaTypes.TV.value
+        ):
+            raise Http404
         list_by_type = BasicMedia.objects.get_home_status(
-            user=request.user,
+            user=owner,
             status=status_to_load,
             sort_by=sort_by,
             items_limit=items_limit,
             specific_media_type=media_type_to_load,
         )
-        context = {
-            "media_list": list_by_type.get(media_type_to_load, []),
-            "home_status": status_to_load,
-        }
+        context.update(
+            {
+                "media_list": list_by_type.get(media_type_to_load, []),
+                "home_status": status_to_load,
+            }
+        )
         return render(request, "app/components/home_grid.html", context)
 
     # the Custom-order editor lists every title, aired-only hidden ones too,
     # because saving a row replaces that row's whole order
-    reordering = sort_by == HomeSortChoices.CUSTOM and request.GET.get("reorder") == "1"
-    next_air_datetimes = [] if request.user.home_aired_only and not reordering else None
+    reordering = (
+        not public
+        and sort_by == HomeSortChoices.CUSTOM
+        and request.GET.get("reorder") == "1"
+    )
+    next_air_datetimes = (
+        [] if not public and owner.home_aired_only and not reordering else None
+    )
     home_sections = [
         _build_home_section(
-            request.user,
+            owner,
             status,
             sort_by,
-            None if request.user.show_all_home_items or reordering else items_limit,
+            None if owner.show_all_home_items or reordering else items_limit,
             next_air_datetimes,
             include_hidden=reordering,
+            public=public,
         )
-        for status in (Status.IN_PROGRESS.value, Status.PLANNING.value)
+        for status in statuses
     ]
 
-    context = {
-        "home_sections": home_sections,
-        "current_sort": sort_by,
-        "sort_choices": HomeSortChoices.choices,
-        "items_limit": items_limit,
-        "next_home_air_datetime": min(next_air_datetimes or [], default=None),
-        "reordering": reordering,
-    }
-    return render(request, "app/home.html", context)
+    context.update(
+        {
+            "home_sections": home_sections,
+            "current_sort": sort_by,
+            "sort_choices": HomeSortChoices.choices,
+            "items_limit": items_limit,
+            "next_home_air_datetime": min(next_air_datetimes or [], default=None),
+            "reordering": reordering,
+        }
+    )
+    template = "users/public_profile.html" if public else "app/home.html"
+    return render(request, template, context)
 
 
 HOME_ORDER_MAX_KEYS = 20000
@@ -577,8 +609,9 @@ def media_list(request, username, media_type):
     """Return the media list page."""
     target_user = get_object_or_404(User, username=username)
 
-    # if user is looking at own page then update preferences
-    if request.user == target_user:
+    # A shared title's filters should never overwrite the owner's saved defaults.
+    from_profile = request.GET.get("from_profile") == "1"
+    if request.user == target_user and not from_profile:
         layout = target_user.update_preference(
             f"{media_type}_layout",
             request.GET.get("layout"),
@@ -593,7 +626,7 @@ def media_list(request, username, media_type):
         )
     else:
         # privacy check then media type check
-        if target_user.profile_private:
+        if target_user.profile_private or not target_user.is_active:
             msg = "User not found"
             raise Http404(msg)
 
@@ -648,6 +681,7 @@ def media_list(request, username, media_type):
 
     context = {
         "media_type": media_type,
+        "from_profile": from_profile,
         "media_type_plural": app_tags.media_type_readable_plural(media_type).lower(),
         "media_list": media_page,
         "current_layout": layout,

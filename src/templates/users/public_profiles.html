@@ -1,0 +1,64 @@
+{% extends "account/base_entrance.html" %}
+{% load app_tags %}
+
+{% block head_title %}
+  Public Profiles
+{% endblock head_title %}
+{% block content_title %}
+  Public Profiles
+{% endblock content_title %}
+
+{% block content %}
+  <form method="get" class="flex gap-2 mb-4">
+    <input type="search"
+           name="q"
+           value="{{ query }}"
+           aria-label="Search by username"
+           placeholder="Search by username"
+           class="min-w-0 flex-1 rounded-md bg-[#17181d] p-3 text-sm text-white">
+    <button class="rounded-md px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm">Search</button>
+  </form>
+  <ul class="space-y-2">
+    {% for username in page %}
+      <li>
+        <a href="{% public_profile_path username %}"
+           class="flex items-center gap-3 rounded-lg bg-[#39404b] p-3 hover:bg-[#23272b]">
+          <span aria-hidden="true"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-bold">{{ username|first|upper }}</span>
+          <span class="truncate font-medium">{{ username }}</span>
+          <span aria-hidden="true" class="ml-auto text-indigo-300">→</span>
+        </a>
+      </li>
+    {% empty %}
+      <li class="text-gray-400 text-sm">
+        {% if query %}
+          No public profiles match your search.
+        {% else %}
+          No public profiles yet.
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+    <nav aria-label="Profile pages"
+         class="mt-4 flex justify-between text-sm text-indigo-300">
+      {% if page.has_previous %}
+        <a href="{% querystring page=page.previous_page_number %}">Previous</a>
+      {% endif %}
+      <span class="text-gray-400">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}
+        <a href="{% querystring page=page.next_page_number %}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+  <div class="mt-6 flex justify-center gap-4 text-sm text-indigo-300">
+    {% if query %}
+      <a href="{% url 'public_profiles' %}">Clear search</a>
+    {% endif %}
+    {% if user.is_authenticated %}
+      <a href="{% url 'home' %}">My library</a>
+    {% else %}
+      <a href="{% url 'account_login' %}">Sign in</a>
+    {% endif %}
+  </div>
+{% endblock content %}

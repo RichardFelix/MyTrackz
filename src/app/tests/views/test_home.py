@@ -1,10 +1,12 @@
 import json
 from unittest.mock import patch
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from app.models import (
     Anime,
@@ -267,6 +269,79 @@ class HomeViewTests(TestCase):
         self.assertContains(response, 'class="media-grid"')
         self.assertContains(response, 'title="Add to tracker"')
         self.assertContains(response, '"home_section": "1"')
+
+    def test_public_episode_labels(self):
+        """Season and anime cards share the owner counts without progress actions."""
+        self.user.home_layout = HomeLayoutChoices.GRID
+        self.user.profile_private = False
+        self.user.save(update_fields=["home_layout", "profile_private"])
+        anime = Anime.objects.get(user=self.user)
+        for item, total in ((self.season.item, 16), (anime.item, 24)):
+            Event.objects.create(
+                item=item, content_number=total, datetime=timezone.now()
+            )
+
+        owner = self.client.get(reverse("home"))
+        self.assertTemplateUsed(owner, "app/components/progress_label.html")
+        self.assertContains(owner, '"operation": "increase"')
+        self.client.logout()
+        guest = self.client.get(reverse("public_profile", args=[self.user.username]))
+        self.assertTemplateUsed(guest, "app/components/progress_label.html")
+        self.assertNotContains(guest, "hx-post=")
+        self.assertNotContains(guest, "swipeAction")
+        for response in (owner, guest):
+            text = " ".join(response.content.decode().split())
+            self.assertIn("5 / 16", text)
+            self.assertIn("10 / 24", text)
+            self.assertEqual(text.count("> Episodes </span>"), 2)
+
+    def test_public_grid_progress_units(self):
+        """Show units, time and optional bars without editing controls."""
+        self.user.home_layout = HomeLayoutChoices.GRID
+        self.user.profile_private = False
+        self.user.progress_bar = True
+        self.user.save(update_fields=["home_layout", "profile_private", "progress_bar"])
+        examples = (
+            (MediaTypes.MANGA, 0, 224, "0 / 224 Chapters"),
+            (MediaTypes.GAME, 60, None, "1h 00min"),
+            (MediaTypes.COMIC, 0, 3, "0 / 3 Issues"),
+            (MediaTypes.BOOK, 15, 60, "15 / 60 Pages"),
+            (MediaTypes.BOARDGAME, 1, None, "1 Play"),
+            (MediaTypes.LEGO, 95, None, "1h 35min"),
+            (MediaTypes.SNEAKER, 2, None, "2 Pairs"),
+        )
+        for kind, progress, total, _ in examples:
+            item = Item.objects.create(
+                media_id=kind.value,
+                title=kind.label,
+                media_type=kind,
+                source=Sources.MANUAL,
+            )
+            model = apps.get_model("app", kind.value)
+            model.objects.bulk_create(
+                [
+                    model(
+                        item=item,
+                        user=self.user,
+                        status=Status.IN_PROGRESS,
+                        progress=progress,
+                    )
+                ]
+            )
+            if total:
+                Event.objects.create(
+                    item=item, content_number=total, datetime=timezone.now()
+                )
+
+        self.client.logout()
+        response = self.client.get(reverse("public_profile", args=[self.user.username]))
+        text = " ".join(strip_tags(response.content.decode()).split())
+        for kind, _, _, label in examples:
+            with self.subTest(kind=kind):
+                self.assertIn(label, text)
+        self.assertContains(response, 'style="width: 25%"')
+        self.assertNotContains(response, "hx-post=")
+        self.assertTemplateNotUsed(response, "app/components/progress_changer.html")
 
     def test_unreleased_game_grid_uses_top_left_date_without_time(self):
         """Game release dates avoid the launcher badge and omit time."""

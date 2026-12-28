@@ -2,7 +2,7 @@
 
 <section id="{{ section.key|slugify }}"
          class="scroll-mt-24 space-y-5"
-         {% if section.key == Status.IN_PROGRESS.value and user.home_aired_only and not reordering %}data-home-air-refresh-url="{% url 'home_in_progress' %}"{% if next_home_air_datetime %} data-next-home-air-datetime="{{ next_home_air_datetime|date:'c' }}"{% endif %}
+         {% if section.key == Status.IN_PROGRESS.value and user.home_aired_only and not reordering and not public_home %}data-home-air-refresh-url="{% url 'home_in_progress' %}"{% if next_home_air_datetime %} data-next-home-air-datetime="{{ next_home_air_datetime|date:'c' }}"{% endif %}
          {% endif %}>
   <div class="flex items-center justify-between gap-4 border-b border-white/5 pb-4">
     <div class="flex items-center gap-3">
@@ -45,7 +45,7 @@
 
           {% if not user.show_all_home_items and not reordering and media_list.total > items_limit %}
             <div class="mt-5 flex justify-center" data-load-all-controls>
-              <button hx-get="{% url 'home' %}?sort={{ current_sort }}&load_status={{ section.key }}&load_media_type={{ media_type }}"
+              <button hx-get="{% if public_home %}{{ request.path }}{% else %}{% url 'home' %}{% endif %}?sort={{ current_sort }}&load_status={{ section.key }}&load_media_type={{ media_type }}"
                       hx-target="#media-grid-{{ section.id }}-{{ media_type }}"
                       hx-swap="beforeend"
                       hx-indicator="#loading-indicator-{{ section.id }}-{{ media_type }}"
@@ -67,6 +67,10 @@
         </div>
       {% endfor %}
     </div>
+  {% elif public_home %}
+    <p class="rounded-lg border border-dashed border-gray-700 p-6 text-center text-gray-400">
+      No titles in this section yet.
+    </p>
   {% else %}
     <div class="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-700 bg-[#2a2f35] px-6 py-16 text-center">
       <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#39404b]">

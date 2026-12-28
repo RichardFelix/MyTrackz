@@ -111,7 +111,16 @@ It syncs with your media server, imports from the services you already use, sugg
 - **Custom artwork** — swap any poster for your own image and restore the original with one click. Set a profile picture with a crop tool.
 - **Local image cache** — artwork is saved as small WebP files on your server. The oldest are cleared once the cache passes 5 GB.
 - **Your words** — call your planning list a Wishlist or a Backlog, and set your own date, time, and week formats.
-- **Private by default** — nobody else can open your library pages unless you make your profile public.
+
+### 🌐 Share your library
+
+Profiles are **private by default**. To share yours, open **Settings → Account**, turn off **Private profile**, and save. Choose **Copy Public Profile Link** to share your Home page.
+
+Anyone who can reach your MyTrackz instance can now find your username through **Browse Public Profiles** on the sign-in screen. Visitors can open your Home page and browse your enabled media lists without signing in. They can see your progress and ratings but can't edit your library.
+
+Your public Home uses your saved layout and sort order. Signed-out visitors see the Dark theme. Signed-in visitors see their own theme.
+
+To stop sharing, turn **Private profile** back on and save. This removes you from the directory and blocks visitors from reopening your shared links. Changing visibility leaves Plex scrobbling connected.
 
 ### 🎮 Games
 

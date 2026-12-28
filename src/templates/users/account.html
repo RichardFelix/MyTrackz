@@ -1,7 +1,7 @@
 {% extends "users/base.html" %}
 
 {% load socialaccount %}
-{% load static %}
+{% load static app_tags %}
 
 {% block title %}
   Account - MyTrackz
@@ -45,7 +45,9 @@
                 {% include "app/icons/hat-glasses.svg" with classes="w-5 h-5 mr-2" %}
                 <span class="text-sm font-medium">Private profile</span>
               </div>
-              <p class="text-xs text-gray-400 ml-7">Hide your profile and media lists from anonymous visitors.</p>
+              <p class="text-xs text-gray-400 ml-7">
+                Turn off to list your username in Public Profiles and let anyone browse your enabled media lists without signing in.
+              </p>
             </div>
             <label for="{{ user_form.profile_private.id_for_label }}"
                    class="relative inline-flex items-center cursor-pointer ml-4">
@@ -58,6 +60,24 @@
               </div>
             </label>
           </div>
+          {% if not request.user.profile_private %}
+            {% public_profile_path request.user.username as profile_path %}
+            <input readonly
+                   id="public-profile-link"
+                   aria-label="Public profile link"
+                   class="mt-3 w-full rounded-md bg-[#17181d] p-3 text-sm text-gray-300"
+                   value="{% absolute_app_url profile_path %}">
+            <div class="mt-2 flex flex-wrap items-center gap-4 text-sm">
+              <button type="button"
+                      data-copy-target="#public-profile-link"
+                      class="flex items-center gap-2 rounded-md px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white">
+                {% include "app/icons/copy.svg" with classes="w-5 h-5" %}
+                Copy Public Profile Link
+              </button>
+              <a class="text-indigo-400 hover:text-indigo-300"
+                 href="{{ profile_path }}">View profile</a>
+            </div>
+          {% endif %}
         </div>
 
         <div x-data="avatarCropper"
@@ -260,6 +280,7 @@
 {% endblock settings_content %}
 
 {% block js %}
+  <script src="{% static 'js/copy-item.js' %}{% get_static_file_mtime 'js/copy-item.js' %}"></script>
   <script>
     document.addEventListener("alpine:init", () => {
       Alpine.data("avatarCropper", () => ({

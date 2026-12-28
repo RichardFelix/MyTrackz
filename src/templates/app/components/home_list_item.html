@@ -1,97 +1,101 @@
 {% load app_tags %}
+{% home_item_url media.item target_user home_status as item_url %}
 
+{# djlint:off #}
 <div id="home-list-item-{{ media.item.media_type }}-{{ media.id }}"
      class="relative overflow-hidden rounded-xl bg-[#202228] shadow-lg"
      data-home-list-item
      data-reorder-key="{{ media.item.home_order_key }}"
-     x-data="homeSwipe({ enabled: {{ home_status|str_equals:Status.IN_PROGRESS.value|yesno:'true,false' }} })"
+     x-data="homeSwipe({ enabled: {% if not public_home and home_status == Status.IN_PROGRESS.value %}true{% else %}false{% endif %} })"
      @pointerdown="start($event)"
      @pointermove="move($event)"
      @pointerup="finish($event)"
      @pointercancel="cancel()"
      @click.capture="guardClick($event)"
      style="touch-action: pan-y">
-  {% if home_status == Status.IN_PROGRESS.value %}
-    <div class="absolute inset-0 flex items-center justify-between bg-emerald-600 px-6 text-white"
-         aria-hidden="true">
-      {% include "app/icons/checkmark.svg" with classes="h-7 w-7" %}
-      {% include "app/icons/checkmark.svg" with classes="h-7 w-7" %}
-    </div>
-  {% endif %}
+{# djlint:on #}
+{% if home_status == Status.IN_PROGRESS.value %}
+  <div class="absolute inset-0 flex items-center justify-between bg-emerald-600 px-6 text-white"
+       aria-hidden="true">
+    {% include "app/icons/checkmark.svg" with classes="h-7 w-7" %}
+    {% include "app/icons/checkmark.svg" with classes="h-7 w-7" %}
+  </div>
+{% endif %}
 
-  <div class="relative flex min-h-40 gap-4 bg-[#202228] p-3 transition-transform duration-200 ease-out sm:min-h-44 sm:gap-5 sm:p-4"
-       :class="dragging ? '!duration-0' : ''"
-       :style="`transform: translateX(${offset}px)`">
-    <a href="{{ media.item|media_url }}"
-       class="relative w-24 shrink-0 self-stretch overflow-hidden rounded-lg sm:w-28">
-      <img {% if above_fold and forloop.parentloop.first and forloop.counter <= 6 %}{% if forloop.first %}fetchpriority="high"{% endif %}
-           {% else %}
-           loading="lazy"
-           {% endif %}
-           alt="{{ media }}"
-           class="h-full w-full {% if media.item.cached_image_url != IMG_PLACEHOLDER %}object-cover{% endif %}"
-           src="{{ media.item.cached_image_url }}">
-      {% include "app/components/game_launcher_badge.html" with item=media.item media=media compact=True %}
-      {% include "app/components/game_ownership_badge.html" with item=media.item media=media compact=True %}
-    </a>
+<div class="relative flex min-h-40 gap-4 bg-[#202228] p-3 transition-transform duration-200 ease-out sm:min-h-44 sm:gap-5 sm:p-4"
+     :class="dragging ? '!duration-0' : ''"
+     :style="`transform: translateX(${offset}px)`">
+  <a href="{{ item_url }}"
+     class="relative w-24 shrink-0 self-stretch overflow-hidden rounded-lg sm:w-28">
+    <img {% if above_fold and forloop.parentloop.first and forloop.counter <= 6 %}{% if forloop.first %}fetchpriority="high"{% endif %}
+         {% else %}
+         loading="lazy"
+         {% endif %}
+         alt="{{ media }}"
+         class="h-full w-full {% if media.item.cached_image_url != IMG_PLACEHOLDER %}object-cover{% endif %}"
+         src="{{ media.item.cached_image_url }}">
+    {% include "app/components/game_launcher_badge.html" with item=media.item media=media compact=True %}
+    {% include "app/components/game_ownership_badge.html" with item=media.item media=media compact=True %}
+  </a>
 
-    <div class="flex min-w-0 flex-1 flex-col py-0.5">
-      <a href="{{ media.item|media_url }}"
-         class="line-clamp-1 text-lg font-bold text-white transition-colors hover:text-indigo-300 sm:text-xl"
-         title="{{ media }}">{{ media.item.title }}</a>
+  <div class="flex min-w-0 flex-1 flex-col py-0.5">
+    <a href="{{ item_url }}"
+       class="line-clamp-1 text-lg font-bold text-white transition-colors hover:text-indigo-300 sm:text-xl"
+       title="{{ media }}">{{ media.item.title }}</a>
 
-      <p class="mt-1 line-clamp-1 text-sm text-gray-300 sm:text-base">
-        {% if media.item.media_type == MediaTypes.SEASON.value %}
-          {% if media.max_progress and media.progress >= media.max_progress %}
-            Season ready to finish
-          {% else %}
-            S{{ media.item.season_number|stringformat:"02d" }}E{{ media.progress|add:"1"|stringformat:"02d" }} · Next episode
-          {% endif %}
-        {% elif media.item.media_type == MediaTypes.MOVIE.value or media.item.media_format == "Movie" %}
-          {% if media.progress %}
-            Watched
-          {% else %}
-            Ready to watch
-          {% endif %}
-        {% elif media.item.media_type|duration_progress %}
-          Current progress · {{ media.formatted_progress }}
+    <p class="mt-1 line-clamp-1 text-sm text-gray-300 sm:text-base">
+      {% if media.item.media_type == MediaTypes.SEASON.value %}
+        {% if media.max_progress and media.progress >= media.max_progress %}
+          Season ready to finish
         {% else %}
-          Next {{ media.item.media_type|long_unit|lower }} {{ media.progress|add:"1" }}
+          S{{ media.item.season_number|stringformat:"02d" }}E{{ media.progress|add:"1"|stringformat:"02d" }} · Next episode
         {% endif %}
-      </p>
-
-      {% if media.next_event and not media.next_event.is_max_datetime %}
-        <div class="mt-2 flex items-center gap-1.5 text-sm font-medium {% if home_status == Status.PLANNING.value %}text-sky-300{% else %}text-indigo-300{% endif %}">
-          {% include "app/icons/clock.svg" with classes="h-4 w-4 shrink-0" %}
-          <span class="truncate">
-            {% if media.next_event.content_number %}
-              {{ media.item.media_type|short_unit }}{{ media.next_event.content_number }} •
-            {% endif %}
-            Releases {{ media.next_event.datetime|natural_day:user }}
-          </span>
-        </div>
+      {% elif media.item.media_type == MediaTypes.MOVIE.value or media.item.media_format == "Movie" %}
+        {% if media.progress %}
+          Watched
+        {% else %}
+          Ready to watch
+        {% endif %}
+      {% elif media.item.media_type|duration_progress %}
+        Current progress · {{ media.formatted_progress }}
+      {% else %}
+        Next {{ media.item.media_type|long_unit|lower }} {{ media.progress|add:"1" }}
       {% endif %}
+    </p>
 
-      <div class="mt-auto">
-        {% if user.progress_bar and home_status == Status.IN_PROGRESS.value %}
-          <div class="flex items-center gap-3">
-            <div class="h-2 flex-1 overflow-hidden rounded-full bg-gray-600">
-              {% if media.max_progress %}
-                {% widthratio media.progress media.max_progress 100 as progress_width %}
-                <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500"
-                     style="width: {{ progress_width }}%"></div>
-              {% else %}
-                <div class="h-full w-full rounded-full bg-indigo-500"></div>
-              {% endif %}
-            </div>
-            {# djlint:off #}
+    {% if media.next_event and not media.next_event.is_max_datetime %}
+      <div class="mt-2 flex items-center gap-1.5 text-sm font-medium {% if home_status == Status.PLANNING.value %}text-sky-300{% else %}text-indigo-300{% endif %}">
+        {% include "app/icons/clock.svg" with classes="h-4 w-4 shrink-0" %}
+        <span class="truncate">
+          {% if media.next_event.content_number %}
+            {{ media.item.media_type|short_unit }}{{ media.next_event.content_number }} •
+          {% endif %}
+          Releases {{ media.next_event.datetime|natural_day:user }}
+        </span>
+      </div>
+    {% endif %}
+
+    <div class="mt-auto">
+      {% if user.progress_bar and home_status == Status.IN_PROGRESS.value %}
+        <div class="flex items-center gap-3">
+          <div class="h-2 flex-1 overflow-hidden rounded-full bg-gray-600">
+            {% if media.max_progress %}
+              {% widthratio media.progress media.max_progress 100 as progress_width %}
+              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500"
+                   style="width: {{ progress_width }}%"></div>
+            {% else %}
+              <div class="h-full w-full rounded-full bg-indigo-500"></div>
+            {% endif %}
+          </div>
+          {# djlint:off #}
             <span class="shrink-0 text-xs text-gray-500 tabular-nums sm:text-sm">
               {{ media.formatted_progress }}{% if media.max_progress %}/{{ media.max_progress }}{% endif %}
             </span>
-            {# djlint:on #}
-          </div>
-        {% endif %}
+          {# djlint:on #}
+        </div>
+      {% endif %}
 
+      {% if not public_home %}
         <div class="mt-4 flex items-center gap-3">
           {% if home_status == Status.IN_PROGRESS.value and media.item.media_type == MediaTypes.SEASON.value or home_status == Status.IN_PROGRESS.value and media.item.media_type == MediaTypes.ANIME.value and media.item.media_format != "Movie" %}
             {% if media.progress %}
@@ -129,10 +133,12 @@
                     hx-swap="outerHTML">{% include "app/icons/checkmark.svg" with classes="h-4.5 w-4.5" %}</button>
           {% endif %}
         </div>
-      </div>
+      {% endif %}
     </div>
   </div>
+</div>
 
+{% if not public_home %}
   {% if home_status == Status.IN_PROGRESS.value and media.item.media_type == MediaTypes.SEASON.value or home_status == Status.IN_PROGRESS.value and media.item.media_type == MediaTypes.ANIME.value and media.item.media_format != "Movie" %}
     <template x-teleport="body">
       <div x-show="episodeInfoOpen"
@@ -150,7 +156,8 @@
     </template>
   {% endif %}
 
-  {% if reordering %}
-    {% include "app/components/home_reorder_controls.html" with layout="list" %}
-  {% endif %}
+{% endif %}
+{% if reordering %}
+  {% include "app/components/home_reorder_controls.html" with layout="list" %}
+{% endif %}
 </div>

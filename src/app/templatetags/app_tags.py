@@ -5,7 +5,7 @@ from pathlib import Path
 from django import template
 from django.conf import settings
 from django.templatetags.static import static
-from django.urls import reverse
+from django.urls import is_valid_path, reverse
 from django.utils import formats, timezone
 from django.utils.dateparse import parse_date
 from django.utils.html import format_html
@@ -15,6 +15,19 @@ from app import config, helpers
 from app.models import MediaTypes, Sources, Status, get_status_label
 
 register = template.Library()
+
+
+@register.simple_tag
+def public_profile_path(username):
+    """Use the longer URL for usernames that overlap existing routes."""
+    match = is_valid_path(f"/{username}")
+    if (
+        match
+        and match.url_name == "public_profile"
+        and not is_valid_path(f"/{username}/")
+    ):
+        return reverse("public_profile", args=[username])
+    return reverse("named_profile", args=[username])
 
 
 @register.simple_tag
@@ -320,6 +333,18 @@ def natural_day(datetime, user):
         return f"Tomorrow {formatted_time}"
 
     return f"{formatted_date} {formatted_time}"
+
+
+@register.simple_tag
+def home_item_url(item, profile=None, status=None):
+    """Keep public clicks inside the shared library, including when signed out."""
+    if profile:
+        return reverse(
+            "medialist",
+            args=[profile.username, item.media_type],
+            query={"status": status, "search": item.title, "from_profile": 1},
+        )
+    return media_url(item)
 
 
 @register.filter
