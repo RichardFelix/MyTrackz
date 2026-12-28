@@ -114,6 +114,17 @@ class IntegrationTest(StaticLiveServerTestCase):
             visitor.get_by_role("button", name="Library", exact=True).click()
             back = panel.get_by_role("link", name="Back to My Library")
             expect(back).to_be_in_viewport(ratio=1)
+            # Layout offsets, not screen positions: the panel is still sliding open
+            view_height, gap, back_height = back.evaluate(
+                """el => {
+                    const above = el.previousElementSibling;
+                    const end = above.offsetTop + above.offsetHeight;
+                    return [above.offsetHeight, el.offsetTop - end, el.offsetHeight];
+                }"""
+            )
+            min_thumb_height = 44
+            self.assertGreaterEqual(min(view_height, back_height), min_thumb_height)
+            self.assertGreaterEqual(gap, 16)
             back.click()
             expect(visitor).to_have_url(f"{self.live_server_url}/")
             visitor.get_by_role("button", name="Library", exact=True).click()
