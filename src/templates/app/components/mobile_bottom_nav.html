@@ -32,17 +32,10 @@
     <div class="absolute inset-x-0 top-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:delay-150"
          :class="libraryOpen ? 'opacity-100' : 'pointer-events-none opacity-0'">
       <div x-ref="libraryContent" class="flex flex-col p-4">
-        <div class="mb-2 flex items-center justify-between gap-2">
-          <p class="truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">
-            {% if library_owner != user %}{{ library_owner.username }}’s{% endif %}
-            Library
-          </p>
-          <a href="{% url 'public_profiles' %}"
-             class="flex shrink-0 items-center gap-1 py-1 text-xs font-semibold text-indigo-300">
-            {% include "app/icons/persons.svg" with classes="w-4 h-4" %}
-            Public Profiles
-          </a>
-        </div>
+        <p class="mb-2 truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+          {% if library_owner != user %}{{ library_owner.username }}’s{% endif %}
+          Library
+        </p>
         {% get_sidebar_media_types library_owner as mobile_media_types %}
         <div class="grid grid-cols-4 gap-x-3 gap-y-2">
           {% for item in mobile_media_types %}
@@ -75,6 +68,17 @@
               </span>
               <span class="max-w-full truncate text-[11px] font-medium text-gray-300">Alerts</span>
             </a>
+          {% endif %}
+          <a href="{% url 'public_profiles' %}"
+             @click="libraryOpen = false"
+             aria-label="Public Profiles"
+             class="flex flex-col items-center gap-1">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-gray-300">
+              {% include "app/icons/persons.svg" with classes="w-5 h-5" %}
+            </span>
+            <span class="max-w-full truncate text-[11px] font-medium text-gray-300">Profiles</span>
+          </a>
+          {% if library_owner == user %}
             <a href="{% url 'create_entry' %}"
                @click="libraryOpen = false"
                class="flex flex-col items-center gap-1">

@@ -124,7 +124,7 @@ To stop sharing, turn **Private profile** back on and save. This removes you fro
 
 - **Signed out** — select **Browse Public Profiles** on the sign-in screen.
 - **Desktop** — open **Explore → Public Profiles** in the sidebar.
-- **Mobile** — tap **Library** in the bottom bar, then **Public Profiles**.
+- **Mobile** — tap **Library** in the bottom bar, then **Profiles**.
 
 Search by username and select a profile to open its Home page. The sidebar and mobile Library menu show only that person's enabled categories. If you're signed in, choose **Back to My Library** to return to your own Home page.
 

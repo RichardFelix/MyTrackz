@@ -99,6 +99,15 @@ class IntegrationTest(StaticLiveServerTestCase):
             visitor.get_by_role("button", name="Library", exact=True).click()
             panel = visitor.locator('[x-ref="libraryContent"]')
             expect(panel.locator('a[href="/Reader/movie"]')).to_be_in_viewport()
+            expect(panel.get_by_role("link", name="Create")).to_have_count(0)
+            panel.get_by_role("link", name="Public Profiles").click()
+            expect(visitor).to_have_url(f"{self.live_server_url}/profiles/")
+
+            visitor.goto(self.live_server_url)
+            visitor.get_by_role("button", name="Library", exact=True).click()
+            expect(
+                panel.get_by_role("link", name="Public Profiles")
+            ).to_be_in_viewport()
 
             guest.goto(url)
             expect(guest.get_by_role("navigation", name="Primary")).to_have_count(0)
