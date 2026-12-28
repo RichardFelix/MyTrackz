@@ -58,6 +58,56 @@ class IntegrationTest(StaticLiveServerTestCase):
         palette_input.fill(query)
         palette_input.press("Enter")
 
+    def test_mobile_public_profile_navigation(self):
+        """Guests use the menu button and signed-in visitors use the bottom bar."""
+        get_user_model().objects.create_user(username="Reader", profile_private=False)
+        url = f"{self.live_server_url}/Reader"
+        viewport = {"width": 393, "height": 852}
+        visitor = self.browser.new_page(
+            viewport=viewport,
+            has_touch=True,
+            storage_state=self.page.context.storage_state(),
+        )
+        guest = self.browser.new_page(viewport=viewport)
+        try:
+            visitor.goto(url)
+            expect(visitor.get_by_role("button", name="Browse library")).to_have_count(
+                0
+            )
+            refresh = visitor.get_by_role("link", name="Refresh home")
+            expect(refresh).to_have_attribute("href", "/Reader")
+            with visitor.expect_navigation(url=url):
+                refresh.click()
+            back = visitor.get_by_role("link", name="Back to My Library")
+            box = back.bounding_box()
+            self.assertAlmostEqual(
+                box["x"] + box["width"] / 2, viewport["width"] / 2, delta=1
+            )
+
+            touch = visitor.context.new_cdp_session(visitor)
+            for event, y in (("touchStart", 200), ("touchMove", 400)):
+                touch.send(
+                    "Input.dispatchTouchEvent",
+                    {"type": event, "touchPoints": [{"x": 180, "y": y}]},
+                )
+            expect(visitor.locator(".pull-refresh-indicator.is-armed")).to_have_count(1)
+            with visitor.expect_navigation(url=url):
+                touch.send(
+                    "Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}
+                )
+
+            visitor.get_by_role("button", name="Library", exact=True).click()
+            panel = visitor.locator('[x-ref="libraryContent"]')
+            expect(panel.locator('a[href="/Reader/movie"]')).to_be_in_viewport()
+
+            guest.goto(url)
+            expect(guest.get_by_role("navigation", name="Primary")).to_have_count(0)
+            guest.get_by_role("button", name="Browse library").click()
+            expect(guest.locator('aside a[href="/Reader/movie"]')).to_be_in_viewport()
+        finally:
+            guest.close()
+            visitor.close()
+
     def test_public_home_title_navigation(self):
         """Preview and guest layout changes preserve titles and owner defaults."""
         self.user.profile_private = False

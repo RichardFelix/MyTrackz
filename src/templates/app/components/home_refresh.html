@@ -1,0 +1,8 @@
+{# One-tap twin of the pull-to-refresh gesture (WCAG 2.5.1); a plain link, so it works without JS #}
+<a href="{{ request.path }}"
+   data-home-refresh
+   aria-label="Refresh home"
+   title="Refresh home"
+   class="lg:hidden absolute top-2 right-4 flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/5 hover:text-white">
+  {% include "app/icons/arrow-path.svg" with classes="h-5 w-5" %}
+</a>
