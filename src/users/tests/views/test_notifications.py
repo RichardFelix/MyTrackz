@@ -5,7 +5,7 @@ from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
 
-from app.models import Item, MediaTypes, Sources
+from app.models import Item, MediaTypes, Movie, Sources, Status
 
 
 class NotificationTests(TestCase):
@@ -136,6 +136,35 @@ class NotificationTests(TestCase):
 
         self.assertNotContains(response, "Test Anime")
         self.assertContains(response, "Test Manga")
+
+    def test_custom_entries_stay_private(self):
+        """Only the owner can find or exclude a custom entry."""
+        other = get_user_model().objects.create_user(username="other")
+        entries = {}
+        for owner in (self.user, other):
+            entries[owner] = Item.objects.create(
+                media_id=Item.generate_manual_id(),
+                source=Sources.MANUAL,
+                media_type=MediaTypes.MOVIE,
+                title=f"Custom by {owner.username}",
+            )
+            Movie.objects.bulk_create(
+                [Movie(user=owner, item=entries[owner], status=Status.PLANNING)]
+            )
+
+        response = self.client.get(
+            reverse("search_notification_items"), {"q": "Custom by"}
+        )
+        self.assertContains(response, "Custom by test")
+        self.assertNotContains(response, "Custom by other")
+        for owner, expected in ((self.user, 200), (other, 404)):
+            response = self.client.post(
+                reverse("exclude_notification_item"), {"item_id": entries[owner].id}
+            )
+            self.assertEqual(response.status_code, expected)
+        self.assertFalse(
+            self.user.notification_excluded_items.filter(id=entries[other].id).exists()
+        )
 
     def test_search_items_short_query(self):
         """Test searching with a query that's too short."""

@@ -1,5 +1,6 @@
 import logging
 from datetime import date, datetime
+from functools import wraps
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse
 
 import requests
@@ -110,6 +111,18 @@ def trending_feed_cache_key():
 def trending_feed_pending_key():
     """Return the cache key marking the trending feed build as in flight."""
     return "trending_feed_pending_v1"
+
+
+def noindex(view):
+    """Ask search engines not to index a page guests can open."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        response = view(request, *args, **kwargs)
+        response["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
+    return wrapper
 
 
 def get_owned_media_or_404(request, media_type, instance_id, *, prefetch=False):

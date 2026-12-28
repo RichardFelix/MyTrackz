@@ -156,6 +156,24 @@ class PublicProfileTests(TestCase):
             response = self.client.get(path, headers={"HX-Request": "true"})
             self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
+    def test_private_owner_keeps_shared_link(self):
+        """Going private never locks owners out of their own library."""
+        self.owner.profile_private = True
+        self.owner.save(update_fields=["profile_private"])
+        path = "/Reader/movie?from_profile=1&status=Planning"
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(path).status_code, HTTPStatus.OK)
+        self.client.force_login(User.objects.get(username="ReaderHidden"))
+        self.assertEqual(self.client.get(path).status_code, HTTPStatus.NOT_FOUND)
+
+    def test_public_pages_are_not_indexed(self):
+        """Ask search engines to skip every page guests can browse."""
+        for path in ("/profiles/", "/Reader", "/profiles/Reader/", "/Reader/movie"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, HTTPStatus.OK)
+                self.assertIn("noindex", response["X-Robots-Tag"])
+
     def test_visiting_another_library(self):
         """Keep both navigation menus on the selected public account."""
         viewer = User.objects.get(username="ReaderHidden")

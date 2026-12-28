@@ -2,6 +2,7 @@ import json
 import logging
 
 import apprise
+from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
@@ -9,7 +10,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import IntegrityError
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import pluralize
 from django.urls import is_valid_path
@@ -17,7 +18,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django_celery_beat.models import PeriodicTask
 
 from app import views as app_views
-from app.models import Item, MediaTypes
+from app.helpers import noindex
+from app.models import Item, MediaTypes, Sources
 from app.providers import tmdb
 from app.tasks import (
     cache_user_profile_image,
@@ -46,6 +48,7 @@ def _public_users():
 
 
 @login_not_required
+@noindex
 @require_GET
 def public_profiles(request):
     """Browse active accounts that have made their libraries public."""
@@ -58,6 +61,7 @@ def public_profiles(request):
 
 
 @login_not_required
+@noindex
 @require_GET
 def public_profile(request, username):
     """Show this public account's read-only Home screen."""
@@ -172,6 +176,20 @@ def notifications(request):
     )
 
 
+def _notification_items(user):
+    """Return items the user may exclude, without other users' custom entries."""
+    visible = ~Q(source=Sources.MANUAL)
+    for media_type in MediaTypes.values:
+        owner = "related_season__user" if media_type == MediaTypes.EPISODE else "user"
+        visible |= Exists(
+            apps.get_model("app", media_type).objects.filter(
+                item=OuterRef("pk"),
+                **{owner: user},
+            ),
+        )
+    return Item.objects.filter(visible)
+
+
 @require_GET
 def search_items(request):
     """Search for items to exclude from notifications."""
@@ -185,9 +203,8 @@ def search_items(request):
 
     # Search for items that match the query
     items = (
-        Item.objects.filter(
-            Q(title__icontains=query),
-        )
+        _notification_items(request.user)
+        .filter(title__icontains=query)
         .exclude(
             id__in=request.user.notification_excluded_items.values_list(
                 "id",
@@ -208,7 +225,7 @@ def search_items(request):
 def exclude_item(request):
     """Exclude an item from notifications."""
     item_id = request.POST["item_id"]
-    item = get_object_or_404(Item, id=item_id)
+    item = get_object_or_404(_notification_items(request.user), id=item_id)
     request.user.notification_excluded_items.add(item)
 
     # Return the updated excluded items list

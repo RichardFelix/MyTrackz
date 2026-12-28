@@ -604,6 +604,7 @@ def episode_info(request, media_type, instance_id):
 
 
 @login_not_required
+@helpers.noindex
 @require_GET
 def media_list(request, username, media_type):
     """Return the media list page."""
@@ -611,7 +612,8 @@ def media_list(request, username, media_type):
 
     # A shared title's filters should never overwrite the owner's saved defaults.
     from_profile = request.GET.get("from_profile") == "1"
-    if request.user == target_user and not from_profile:
+    is_owner = request.user == target_user
+    if is_owner and not from_profile:
         layout = target_user.update_preference(
             f"{media_type}_layout",
             request.GET.get("layout"),
@@ -625,8 +627,8 @@ def media_list(request, username, media_type):
             request.GET.get("status"),
         )
     else:
-        # privacy check then media type check
-        if target_user.profile_private or not target_user.is_active:
+        # privacy check then media type check; owners always see their own library
+        if not is_owner and (target_user.profile_private or not target_user.is_active):
             msg = "User not found"
             raise Http404(msg)
 
