@@ -452,6 +452,8 @@
           </div>
 
           {% include "app/components/mobile_bottom_nav.html" with library_owner=target_user|default:user %}
+        {% elif target_user %}
+          {% include "app/components/mobile_bottom_nav.html" with library_owner=target_user %}
         {% endif %}
       </div>
     {% endblock body %}

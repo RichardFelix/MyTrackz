@@ -259,6 +259,22 @@
       </form>
     </div>
 
+    <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="flex items-center mb-5">
+        {% include "app/icons/logout.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
+        <h2 class="text-xl font-semibold">Log Out</h2>
+      </div>
+      <p class="text-gray-400 mb-5 text-sm">Sign out of MyTrackz on this device.</p>
+      <form method="post" action="{% url 'account_logout' %}">
+        {% csrf_token %}
+        <button type="submit"
+                class="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors text-sm cursor-pointer">
+          {% include "app/icons/logout.svg" with classes="w-4 h-4 mr-2" %}
+          Log out
+        </button>
+      </form>
+    </div>
+
     {% get_providers as socialaccount_providers %}
     {% if socialaccount_providers %}
       <div class="bg-[#2a2f35] rounded-lg p-6">

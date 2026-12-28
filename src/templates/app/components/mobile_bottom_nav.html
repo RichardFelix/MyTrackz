@@ -5,8 +5,10 @@
 {% url 'discover' as discover_url %}
 {% url 'trending' as trending_url %}
 {% url 'account' as account_url %}
+{# Guests on a public library get their own tabs: profile Home / Library / Profiles / Sign in #}
+{% public_profile_path library_owner.username as profile_home_url %}
 <div x-data="{ libraryOpen: false, activeIndex:
-  {% if request.path|str_equals:'/' %}
+  {% if request.path|str_equals:'/' or public_home and not user.is_authenticated %}
     0
   {% elif request.path|str_equals:discover_url %}
     1
@@ -90,8 +92,13 @@
           {% endif %}
         </div>
         {% if library_owner != user %}
-          <a href="{% public_profile_path library_owner.username %}"
+          <a href="{{ profile_home_url }}"
              class="mt-3 rounded-xl border border-white/10 bg-white/10 py-2 text-center text-xs font-semibold text-gray-200">View profile Home</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'home' %}"
+               @click="libraryOpen = false"
+               class="mt-2 rounded-xl border border-indigo-400/30 bg-indigo-500/20 py-2 text-center text-xs font-semibold text-indigo-300">Back to My Library</a>
+          {% endif %}
         {% else %}
           <div class="mt-3 flex gap-2">
             <a href="{% url 'calendar' %}"
@@ -112,54 +119,87 @@
     <nav class="absolute inset-x-0 bottom-0 flex h-[60px] motion-safe:transition-opacity motion-safe:duration-200"
          :class="libraryOpen ? 'pointer-events-none opacity-0' : 'opacity-100'"
          aria-label="Primary">
-      {# Sliding highlight pill: one element shared by all five tabs #}
+      {# Sliding highlight pill: one element shared by every tab #}
       <span x-cloak
-            class="pointer-events-none absolute inset-y-1.5 left-0 w-1/5 motion-safe:transition-[transform,opacity] motion-safe:duration-[450ms] motion-safe:ease-[cubic-bezier(0.3,1.35,0.4,1)]"
+            class="pointer-events-none absolute inset-y-1.5 left-0 {% if user.is_authenticated %}w-1/5{% else %}w-1/4{% endif %} motion-safe:transition-[transform,opacity] motion-safe:duration-[450ms] motion-safe:ease-[cubic-bezier(0.3,1.35,0.4,1)]"
             :class="pillIndex < 0 ? 'opacity-0' : 'opacity-100'"
             :style="`transform: translateX(${Math.max(pillIndex, 0) * 100}%)`">
         <span class="mx-1.5 block h-full rounded-[20px] bg-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]"></span>
       </span>
 
-      <a href="{% url 'home' %}"
-         @click="pillIndex = 0"
-         class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
-        <span class="relative {% if request.path|str_equals:"/" %}text-indigo-300{% endif %}">
-          {% include "app/icons/house.svg" with classes="w-6 h-6" %}
-        </span>
-        <span class="relative text-[10px] font-medium {% if request.path|str_equals:"/" %}text-indigo-200{% endif %}">Home</span>
-      </a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'home' %}"
+           @click="pillIndex = 0"
+           class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative {% if request.path|str_equals:"/" %}text-indigo-300{% endif %}">
+            {% include "app/icons/house.svg" with classes="w-6 h-6" %}
+          </span>
+          <span class="relative text-[10px] font-medium {% if request.path|str_equals:"/" %}text-indigo-200{% endif %}">Home</span>
+        </a>
 
-      <a href="{{ discover_url }}"
-         @click="pillIndex = 1"
-         class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
-        <span class="relative {% if request.path|str_equals:discover_url %}text-indigo-300{% endif %}">
-          {% include "app/icons/globe.svg" with classes="w-6 h-6" %}
-        </span>
-        <span class="relative text-[10px] font-medium {% if request.path|str_equals:discover_url %}text-indigo-200{% endif %}">Discover</span>
-      </a>
+        <a href="{{ discover_url }}"
+           @click="pillIndex = 1"
+           class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative {% if request.path|str_equals:discover_url %}text-indigo-300{% endif %}">
+            {% include "app/icons/globe.svg" with classes="w-6 h-6" %}
+          </span>
+          <span class="relative text-[10px] font-medium {% if request.path|str_equals:discover_url %}text-indigo-200{% endif %}">Discover</span>
+        </a>
 
-      <button type="button"
-              @click="if (!libraryOpen) pillIndex = 2; libraryOpen = !libraryOpen"
-              class="relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-gray-400">
-        <span class="relative">{% include "app/icons/four-square.svg" with classes="w-6 h-6" %}</span>
-        <span class="relative text-[10px] font-medium">Library</span>
-      </button>
+        <button type="button"
+                @click="if (!libraryOpen) pillIndex = 2; libraryOpen = !libraryOpen"
+                class="relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative">{% include "app/icons/four-square.svg" with classes="w-6 h-6" %}</span>
+          <span class="relative text-[10px] font-medium">Library</span>
+        </button>
 
-      <a href="{{ trending_url }}"
-         @click="pillIndex = 3"
-         class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
-        <span class="relative {% if request.path|str_equals:trending_url %}text-indigo-300{% endif %}">
-          {% include "app/icons/flame.svg" with classes="w-6 h-6" %}
-        </span>
-        <span class="relative text-[10px] font-medium {% if request.path|str_equals:trending_url %}text-indigo-200{% endif %}">Trending</span>
-      </a>
+        <a href="{{ trending_url }}"
+           @click="pillIndex = 3"
+           class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative {% if request.path|str_equals:trending_url %}text-indigo-300{% endif %}">
+            {% include "app/icons/flame.svg" with classes="w-6 h-6" %}
+          </span>
+          <span class="relative text-[10px] font-medium {% if request.path|str_equals:trending_url %}text-indigo-200{% endif %}">Trending</span>
+        </a>
 
-      <button type="button"
-              @click="pillIndex = 4; openPalette()"
-              class="relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-gray-400">
-        <span class="relative">{% include "app/icons/magnifying-glass.svg" with classes="w-6 h-6" %}</span>
-        <span class="relative text-[10px] font-medium">Search</span>
-      </button>
+        <button type="button"
+                @click="pillIndex = 4; openPalette()"
+                class="relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative">{% include "app/icons/magnifying-glass.svg" with classes="w-6 h-6" %}</span>
+          <span class="relative text-[10px] font-medium">Search</span>
+        </button>
+      {% else %}
+        <a href="{{ profile_home_url }}"
+           @click="pillIndex = 0"
+           class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative {% if public_home %}text-indigo-300{% endif %}">
+            {% include "app/icons/house.svg" with classes="w-6 h-6" %}
+          </span>
+          <span class="relative text-[10px] font-medium {% if public_home %}text-indigo-200{% endif %}">Home</span>
+        </a>
+
+        <button type="button"
+                @click="if (!libraryOpen) pillIndex = 1; libraryOpen = !libraryOpen"
+                class="relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative">{% include "app/icons/four-square.svg" with classes="w-6 h-6" %}</span>
+          <span class="relative text-[10px] font-medium">Library</span>
+        </button>
+
+        <a href="{% url 'public_profiles' %}"
+           @click="pillIndex = 2"
+           aria-label="Public Profiles"
+           class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative">{% include "app/icons/persons.svg" with classes="w-6 h-6" %}</span>
+          <span class="relative text-[10px] font-medium">Profiles</span>
+        </a>
+
+        <a href="{% url 'account_login' %}?next={{ request.path|urlencode }}"
+           @click="pillIndex = 3"
+           class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-gray-400">
+          <span class="relative">{% include "app/icons/person.svg" with classes="w-6 h-6" %}</span>
+          <span class="relative text-[10px] font-medium">Sign in</span>
+        </a>
+      {% endif %}
     </nav>
   </div>
 </div>

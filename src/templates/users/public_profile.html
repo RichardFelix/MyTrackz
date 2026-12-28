@@ -7,26 +7,12 @@
 
 {% block extra_head %}
   <script src="{% static 'js/homeSwipe.js' %}{% get_static_file_mtime 'js/homeSwipe.js' %}"></script>
-  {% if request.user.is_authenticated %}
-    <script src="{% static 'js/homePullRefresh.js' %}{% get_static_file_mtime 'js/homePullRefresh.js' %}"
-            data-home-url="{{ request.path }}"></script>
-  {% endif %}
+  <script src="{% static 'js/homePullRefresh.js' %}{% get_static_file_mtime 'js/homePullRefresh.js' %}"
+          data-home-url="{{ request.path }}"></script>
 {% endblock extra_head %}
 
 {% block content %}
-  {% if request.user.is_authenticated %}
-    {% include "app/components/home_refresh.html" %}
-  {% else %}
-    <div class="lg:hidden absolute top-2 left-4">
-      <button type="button"
-              aria-label="Browse library"
-              :aria-expanded="isMobileMenuOpen"
-              @click="isMobileMenuOpen = true"
-              class="flex h-9 w-9 items-center justify-center text-gray-300">
-        {% include "app/icons/hamburger.svg" with classes="w-6 h-6" %}
-      </button>
-    </div>
-  {% endif %}
+  {% include "app/components/home_refresh.html" %}
   <a href="{% url 'public_profiles' %}"
      class="lg:hidden absolute top-2.5 left-1/2 -translate-x-1/2">
     <span class="text-2xl font-semibold"><span class="logo-my">My</span><span class="logo-trackz">Trackz</span></span>

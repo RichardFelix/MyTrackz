@@ -58,43 +58,50 @@ class IntegrationTest(StaticLiveServerTestCase):
         palette_input.fill(query)
         palette_input.press("Enter")
 
-    def test_mobile_public_profile_navigation(self):
-        """Guests use the menu button and signed-in visitors use the bottom bar."""
-        get_user_model().objects.create_user(username="Reader", profile_private=False)
-        url = f"{self.live_server_url}/Reader"
-        viewport = {"width": 393, "height": 852}
-        visitor = self.browser.new_page(
-            viewport=viewport,
-            has_touch=True,
-            storage_state=self.page.context.storage_state(),
-        )
-        guest = self.browser.new_page(viewport=viewport)
-        try:
-            visitor.goto(url)
-            expect(visitor.get_by_role("button", name="Browse library")).to_have_count(
-                0
+    def assert_mobile_refresh(self, page, url):
+        """Both the refresh button and a downward pull reload the open profile."""
+        refresh = page.get_by_role("link", name="Refresh home")
+        expect(refresh).to_have_attribute("href", "/Reader")
+        with page.expect_navigation(url=url):
+            refresh.click()
+        expect(page.locator(".pull-refresh-indicator")).to_have_count(1)
+
+        touch = page.context.new_cdp_session(page)
+        for event, y in (("touchStart", 200), ("touchMove", 400)):
+            touch.send(
+                "Input.dispatchTouchEvent",
+                {"type": event, "touchPoints": [{"x": 180, "y": y}]},
             )
-            refresh = visitor.get_by_role("link", name="Refresh home")
-            expect(refresh).to_have_attribute("href", "/Reader")
-            with visitor.expect_navigation(url=url):
-                refresh.click()
-            back = visitor.get_by_role("link", name="Back to My Library")
-            box = back.bounding_box()
-            self.assertAlmostEqual(
-                box["x"] + box["width"] / 2, viewport["width"] / 2, delta=1
+        expect(page.locator(".pull-refresh-indicator.is-armed")).to_have_count(1)
+        with page.expect_navigation(url=url):
+            touch.send(
+                "Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}
             )
 
-            touch = visitor.context.new_cdp_session(visitor)
-            for event, y in (("touchStart", 200), ("touchMove", 400)):
-                touch.send(
-                    "Input.dispatchTouchEvent",
-                    {"type": event, "touchPoints": [{"x": 180, "y": y}]},
+    def test_mobile_public_profile_navigation(self):
+        """Guests and signed-in visitors both refresh and use a bottom bar."""
+        get_user_model().objects.create_user(username="Reader", profile_private=False)
+        url = f"{self.live_server_url}/Reader"
+        phone = {"viewport": {"width": 393, "height": 852}, "has_touch": True}
+        visitor = self.browser.new_page(
+            **phone, storage_state=self.page.context.storage_state()
+        )
+        guest = self.browser.new_page(**phone)
+        try:
+            for page in (visitor, guest):
+                page.goto(url)
+                expect(page.get_by_role("button", name="Browse library")).to_have_count(
+                    0
                 )
-            expect(visitor.locator(".pull-refresh-indicator.is-armed")).to_have_count(1)
-            with visitor.expect_navigation(url=url):
-                touch.send(
-                    "Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}
-                )
+                self.assert_mobile_refresh(page, url)
+
+            back = visitor.get_by_role("main").get_by_role(
+                "link", name="Back to My Library"
+            )
+            box = back.bounding_box()
+            self.assertAlmostEqual(
+                box["x"] + box["width"] / 2, phone["viewport"]["width"] / 2, delta=1
+            )
 
             visitor.get_by_role("button", name="Library", exact=True).click()
             panel = visitor.locator('[x-ref="libraryContent"]')
@@ -103,19 +110,53 @@ class IntegrationTest(StaticLiveServerTestCase):
             panel.get_by_role("link", name="Public Profiles").click()
             expect(visitor).to_have_url(f"{self.live_server_url}/profiles/")
 
-            visitor.goto(self.live_server_url)
+            visitor.goto(url)
+            visitor.get_by_role("button", name="Library", exact=True).click()
+            back = panel.get_by_role("link", name="Back to My Library")
+            expect(back).to_be_in_viewport(ratio=1)
+            back.click()
+            expect(visitor).to_have_url(f"{self.live_server_url}/")
             visitor.get_by_role("button", name="Library", exact=True).click()
             expect(
                 panel.get_by_role("link", name="Public Profiles")
             ).to_be_in_viewport()
+            expect(back).to_have_count(0)
 
-            guest.goto(url)
-            expect(guest.get_by_role("navigation", name="Primary")).to_have_count(0)
-            guest.get_by_role("button", name="Browse library").click()
-            expect(guest.locator('aside a[href="/Reader/movie"]')).to_be_in_viewport()
+            # Guests have no library of their own, but can browse and sign in
+            nav = guest.get_by_role("navigation", name="Primary")
+            for name in ("Discover", "Trending", "Search"):
+                expect(nav.get_by_text(name)).to_have_count(0)
+            nav.get_by_role("button", name="Library").click()
+            panel = guest.locator('[x-ref="libraryContent"]')
+            expect(panel.get_by_role("link", name="Back to My Library")).to_have_count(
+                0
+            )
+            panel.locator('a[href="/Reader/movie"]').click()
+            expect(guest).to_have_url(f"{url}/movie")
+            nav.get_by_role("link", name="Home").click()
+            expect(guest).to_have_url(url)
+            nav.get_by_role("link", name="Sign in").click()
+            expect(guest).to_have_url(
+                f"{self.live_server_url}/accounts/login/?next=/Reader"
+            )
         finally:
             guest.close()
             visitor.close()
+
+    def test_log_out_from_account_settings(self):
+        """The account page signs out on phones, where the sidebar is hidden."""
+        page = self.browser.new_page(
+            viewport={"width": 393, "height": 852},
+            storage_state=self.page.context.storage_state(),
+        )
+        try:
+            page.goto(f"{self.live_server_url}/settings/account")
+            page.get_by_role("main").get_by_role("button", name="Log out").click()
+            page.wait_for_url("**/accounts/login/**")
+            page.goto(f"{self.live_server_url}/settings/account")
+            expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+        finally:
+            page.close()
 
     def test_public_home_title_navigation(self):
         """Preview and guest layout changes preserve titles and owner defaults."""
